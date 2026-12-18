@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 
+from utils.company_profiles import SAVED_PROFILES
 from utils.config import COMPANY_PROFILES
 
 INFO_FIELDS = ["longName", "shortName", "sector", "industry", "longBusinessSummary", "city", "state",
@@ -26,15 +27,63 @@ def fetch_info(ticker: str) -> dict:
         return {}
 
 
+WIKI_HEADERS = {"User-Agent": "Hunch/1.0 (NMIMS Bengaluru student project; https://hunch-nmims.streamlit.app)"}
+
+
+def fetch_wikipedia(company: str) -> dict:
+    """Short company summary from Wikipedia (empty dict if nothing suitable is found)."""
+    import requests
+    if not company:
+        return {}
+    try:
+        r = requests.get("https://en.wikipedia.org/w/api.php", headers=WIKI_HEADERS, timeout=8, params={
+            "action": "query", "list": "search", "srsearch": f"{company} company India", "srlimit": 5,
+            "format": "json"})
+        hits = [h["title"] for h in r.json().get("query", {}).get("search", [])]
+        key = company.lower().replace("ltd", "").replace("limited", "").split()
+        first = key[0] if key else ""
+        for title in hits:
+            if first and first not in title.lower():
+                continue                                  # skip pages that aren't about this company
+            sr = requests.get("https://en.wikipedia.org/api/rest_v1/page/summary/" + quote_plus(title.replace(" ", "_")),
+                              headers=WIKI_HEADERS, timeout=8)
+            if sr.status_code != 200:
+                continue
+            d = sr.json()
+            text = (d.get("extract") or "").strip()
+            if d.get("type") == "disambiguation" or len(text) < 120:
+                continue
+            return {"about": text, "url": d.get("content_urls", {}).get("desktop", {}).get("page"),
+                    "title": d.get("title", title)}
+    except Exception:
+        pass
+    return {}
+
+
+def fetch_market_cap(ticker: str):
+    """Market cap from Yahoo's lighter 'fast info' endpoint, which works more often than full details."""
+    try:
+        import yfinance as yf
+        v = yf.Ticker(ticker).fast_info["marketCap"]
+        return float(v) if v else None
+    except Exception:
+        return None
+
+
 def profile(ticker: str, live: dict) -> dict:
-    """Merge live info with the built-in profile (live wins when present)."""
-    base = COMPANY_PROFILES.get(ticker, {})
+    """Merge live info with our saved profiles. Live Yahoo data wins when present."""
+    base = {**SAVED_PROFILES.get(ticker, {}), **COMPANY_PROFILES.get(ticker, {})}
     hq = ", ".join(x for x in [live.get("city"), live.get("state")] if x) or base.get("hq")
+    about, source = live.get("longBusinessSummary"), "Yahoo Finance"
+    if not about and base.get("about"):
+        about, source = base["about"], "Hunch summary"
     return {
         "name": live.get("longName") or live.get("shortName"),
         "sector": live.get("sector") or base.get("sector"),
         "industry": live.get("industry") or base.get("industry"),
-        "about": live.get("longBusinessSummary") or base.get("about"),
+        "about": about,
+        "about_source": source if about else None,
+        "about_url": None,
         "hq": hq,
         "website": live.get("website") or base.get("website"),
         "employees": live.get("fullTimeEmployees"),
