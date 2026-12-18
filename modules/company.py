@@ -3,6 +3,7 @@ Company Profile — what the company does, key numbers, price history,
 10-year fundamentals (where collected) and the latest news.
 """
 import os
+from urllib.parse import quote_plus
 
 import numpy as np
 import pandas as pd
@@ -23,6 +24,29 @@ def get_info(ticker: str) -> dict:
     return co.fetch_info(ticker)
 
 
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner="Looking up the company on Wikipedia…")
+def get_wiki(company: str) -> dict:
+    return co.fetch_wikipedia(company)
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def get_mcap(ticker: str):
+    return co.fetch_market_cap(ticker)
+
+
+def bloomberg_latest(ticker: str) -> dict:
+    """Latest-year Bloomberg figures for the 11 banks in our dataset (empty for other stocks)."""
+    if not os.path.exists(FUND_FILE):
+        return {}
+    f = pd.read_csv(FUND_FILE)
+    f = f[f["Ticker"] == ticker]
+    if f.empty:
+        return {}
+    row = f.sort_values("Fiscal Year").iloc[-1]
+    return {"year": row["Fiscal Year"], "pb": row.get("P/B (x)"), "roe": row.get("ROE (%)"),
+            "mcap_cr": row.get("Market Cap (₹ Cr)")}
+
+
 @st.cache_data(ttl=6 * 3600, show_spinner="Loading financial statements…")
 def get_track_record(ticker: str):
     return co.fetch_track_record(ticker)
@@ -33,11 +57,18 @@ def get_news(ticker: str) -> list:
     return co.fetch_news(ticker)
 
 
+NA = "N/A"
+
+
+def _num(x):
+    return isinstance(x, (int, float, np.floating)) and not np.isnan(x)
+
+
 def _fmt_cr(x):
-    if x is None or (isinstance(x, float) and np.isnan(x)):
-        return "–"
+    if not _num(x):
+        return NA
     cr = x / 1e7
-    return f"₹{cr / 1e5:,.2f} lakh cr" if cr >= 1e5 else f"₹{cr:,.0f} cr"
+    return f"₹{cr / 1e5:,.2f}L cr" if cr >= 1e5 else f"₹{cr:,.0f} cr"
 
 
 def render():
@@ -95,29 +126,57 @@ def render():
     k[1].metric("52-week low", f"₹{yr.min():,.0f}")
     k[2].metric("1-year return", f"{px.iloc[-1] / px.iloc[-min(len(px), 253)] - 1:+.1%}")
     k[3].metric("Volatility (1Y)", f"{px.pct_change().tail(252).std() * np.sqrt(252):.1%}")
-    k[4].metric("Market cap", _fmt_cr(info.get("marketCap")))
+    # Fallbacks when Yahoo's full company details are blocked: Yahoo's lighter market-cap feed, then Bloomberg (banks)
+    bb = bloomberg_latest(t)
+    bb_note = f"Bloomberg, {bb.get('year')}" if bb else ""
+    mcap, mcap_src = info.get("marketCap"), "Yahoo Finance (live)"
+    if not _num(mcap) and not offline:
+        mcap = get_mcap(t)
+    if not _num(mcap) and _num(bb.get("mcap_cr")):
+        mcap, mcap_src = bb["mcap_cr"] * 1e7, bb_note
+    k[4].metric("Market cap", _fmt_cr(mcap), help=f"Source: {mcap_src}" if _num(mcap) else None)
     pe = info.get("trailingPE")
-    k[5].metric("P/E ratio", f"{pe:.1f}" if isinstance(pe, (int, float)) else "–")
+    k[5].metric("P/E ratio", f"{pe:.1f}" if _num(pe) else NA)
     k2 = st.columns(6)
-    pb = info.get("priceToBook")
-    k2[0].metric("Price / Book", f"{pb:.2f}" if isinstance(pb, (int, float)) else "–")
+    pb, pb_src = info.get("priceToBook"), "Yahoo Finance (live)"
+    if not _num(pb) and _num(bb.get("pb")):
+        pb, pb_src = bb["pb"], bb_note
+    k2[0].metric("Price / Book", f"{pb:.2f}" if _num(pb) else NA, help=f"Source: {pb_src}" if _num(pb) else None)
     dy = info.get("trailingAnnualDividendYield")
-    k2[1].metric("Dividend yield", f"{dy:.2%}" if isinstance(dy, (int, float)) else "–")
-    roe = info.get("returnOnEquity")
-    k2[2].metric("Return on equity", f"{roe:.1%}" if isinstance(roe, (int, float)) else "–")
+    k2[1].metric("Dividend yield", f"{dy:.2%}" if _num(dy) else NA)
+    roe, roe_src = info.get("returnOnEquity"), "Yahoo Finance (live)"
+    if not _num(roe) and _num(bb.get("roe")):
+        roe, roe_src = bb["roe"] / 100, bb_note
+    k2[2].metric("Return on equity", f"{roe:.1%}" if _num(roe) else NA, help=f"Source: {roe_src}" if _num(roe) else None)
     eps = info.get("trailingEps")
-    k2[3].metric("EPS (TTM)", f"₹{eps:.2f}" if isinstance(eps, (int, float)) else "–")
+    k2[3].metric("EPS (TTM)", f"₹{eps:.2f}" if _num(eps) else NA)
     bv = info.get("bookValue")
-    k2[4].metric("Book value", f"₹{bv:,.1f}" if isinstance(bv, (int, float)) else "–")
-    k2[5].metric("Beta (5Y)", f"{info['beta']:.2f}" if isinstance(info.get("beta"), (int, float)) else "–")
+    k2[4].metric("Book value", f"₹{bv:,.1f}" if _num(bv) else NA)
+    k2[5].metric("Beta (5Y)", f"{info['beta']:.2f}" if _num(info.get("beta")) else NA)
     if not info:
-        st.caption("Live valuation figures (market cap, P/E, P/B…) appear when the app can reach Yahoo Finance.")
+        used = [x for x, src in [("market cap", mcap_src if _num(mcap) else ""), ("P/B", pb_src if _num(pb) else ""),
+                                 ("ROE", roe_src if _num(roe) else "")] if src.startswith("Bloomberg")]
+        st.caption("Yahoo Finance didn't share full valuation details for this stock right now."
+                   + (f" {', '.join(used)[:1].upper() + ', '.join(used)[1:]} shown from our {bb_note} data." if used else "")
+                   + " N/A = not available. Hover over the ? next to a number to see its source.")
 
     # ---------- About ----------
     a1, a2 = st.columns([3, 2])
     with a1:
         st.subheader("About the company")
-        st.write(prof["about"] or "A company description is not available for this stock right now.")
+        about, src, url = prof["about"], prof["about_source"], None
+        if not about and not offline:
+            wk = get_wiki(prof["name"] or name(t))
+            if wk:
+                about, src, url = wk["about"], "Wikipedia", wk.get("url")
+        if about:
+            st.write(about)
+            st.caption(f"Source: [{src}]({url})" if url else f"Source: {src}")
+        else:
+            st.write(f"We couldn't find a description for {name(t)} right now"
+                     + (" — switch off Offline mode to look it up online." if offline else "."))
+            st.markdown(f"🔎 [Search {name(t)} on Wikipedia](https://en.wikipedia.org/w/index.php?search="
+                        f"{quote_plus(name(t))})")
         facts = [f"📍 **Headquarters:** {prof['hq']}" if prof["hq"] else None,
                  f"👥 **Employees:** {prof['employees']:,}" if isinstance(prof.get("employees"), (int, float)) else None]
         facts = [f for f in facts if f]
