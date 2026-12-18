@@ -27,7 +27,12 @@ if "ui_theme" not in st.session_state:
     st.session_state["ui_theme"] = "Hunch Classic"
 inject_css()
 _assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
-st.logo(os.path.join(_assets, "logo.svg"), size="large", icon_image=os.path.join(_assets, "icon.svg"))
+_slug = st.session_state["ui_theme"].lower().replace(" ", "_")
+_logo = os.path.join(_assets, f"logo_{_slug}.svg")
+_icon = os.path.join(_assets, f"icon_{_slug}.svg")
+if not os.path.exists(_logo):
+    _logo, _icon = os.path.join(_assets, "logo.svg"), os.path.join(_assets, "icon.svg")
+st.logo(_logo, size="large", icon_image=_icon)
 
 # ============================================================
 # ########## MAKE CHANGES HERE: PAGE NAVIGATION ##########
