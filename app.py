@@ -4,7 +4,7 @@ import streamlit as st
 
 from modules import (about, algorithmic_trading, ardl, company, forecast, home, investor_advice,
                      portfolio, risk_returns, stock_ml)
-from modules.common import inject_css, stock_picker
+from modules.common import THEMES, inject_css, stock_picker
 from utils.config import APP_NAME, GROUP_NAME, SCHOOL
 
 
@@ -23,6 +23,8 @@ st.set_page_config(
 # ########## END CUSTOMIZATION ZONE ##########
 # ============================================================
 
+if "ui_theme" not in st.session_state:
+    st.session_state["ui_theme"] = "Hunch Classic"
 inject_css()
 _assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 st.logo(os.path.join(_assets, "logo.svg"), size="large", icon_image=os.path.join(_assets, "icon.svg"))
@@ -61,6 +63,9 @@ st.session_state["_pages"] = {pg.url_path: pg for group in pages.values() for pg
 
 stock_picker()
 st.sidebar.divider()
+st.sidebar.selectbox("🎨 Theme", list(THEMES), key="ui_theme",
+                     help="Colour style of the app. Dark mode follows your device setting, or switch it "
+                          "from the ⋮ menu (top right) → Settings.")
 st.sidebar.toggle("Show technical details", key="show_technical",
                   help="Reveal model diagnostics, regression output and full statistics (for analysts).")
 st.sidebar.toggle("Offline mode (use saved data)", key="offline_mode",
