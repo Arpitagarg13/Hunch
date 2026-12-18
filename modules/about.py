@@ -5,14 +5,46 @@ from modules.common import PRIMARY, footer, header
 from utils.config import APP_NAME, COURSE, GITHUB_URL, GROUP_MEMBERS, GROUP_NAME, MENTOR, SCHOOL
 
 
+# ============================================================
+# ########## MAKE CHANGES HERE: LINKEDIN PROFILES ##########
+# ============================================================
+# Paste each full LinkedIn link between the quotes. Leave "" to hide that person's button.
+LINKEDIN = {
+    "Arpita Garg": "https://www.linkedin.com/in/arpitagarg/",
+    "Aarushi Chand": "https://www.linkedin.com/in/aarushichand/",
+    "Preethi Jain": "https://www.linkedin.com/in/preethipjain/",
+    "Sunayana K": "https://www.linkedin.com/in/sunayanakanzal/",
+    "Gayathri Prakash": "https://www.linkedin.com/in/gayathri-prakash-440579281/",
+}
+# ============================================================
+# ########## END CUSTOMIZATION ZONE ##########
+# ============================================================
+
+LINKEDIN_ICON = ("<svg width='14' height='14' viewBox='0 0 24 24' fill='white' style='vertical-align:-2px'>"
+                 "<path d='M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.22 8h4.56v14H.22V8zm7.5 "
+                 "0h4.37v1.92h.06c.61-1.15 2.1-2.37 4.32-2.37 4.62 0 5.47 3.04 5.47 6.99V22h-4.56v-6.2c0-1.48-.03-3.38-2.06-3.38"
+                 "-2.06 0-2.38 1.61-2.38 3.27V22H7.72V8z'/></svg>")
+
+
+def _linkedin_button(member: str) -> str:
+    url = LINKEDIN.get(member, "").strip()
+    if not url:
+        return ""
+    if not url.startswith("http"):
+        url = "https://" + url
+    return (f"<div style='margin-top:10px'><a href='{url}' target='_blank' rel='noopener' "
+            f"style='display:inline-block;background:#0A66C2;color:white;text-decoration:none;font-size:.85rem;"
+            f"font-weight:600;padding:5px 12px;border-radius:8px'>{LINKEDIN_ICON}&nbsp; LinkedIn</a></div>")
+
+
 def render():
     header(f"👥 About {APP_NAME}", "Who built this app, how it works and where the data comes from.")
 
     st.markdown(f"""<div class='ss-card'>
     <h4>Our mission</h4>
     {APP_NAME} helps everyday investors research Indian stocks the way professionals do — company profiles,
-    risk, portfolio construction, forecasts and trading signals — explained in plain language. It started as
-    our {COURSE} project at <b>{SCHOOL}</b> ({GROUP_NAME}), under the mentorship of <b>{MENTOR}</b>.
+    risk, portfolio construction, forecasts and trading signals — explained in plain language. We built it as
+    our {COURSE} project at <b>{SCHOOL}</b> ({GROUP_NAME}).
     </div>""", unsafe_allow_html=True)
     st.write("")
 
@@ -24,9 +56,10 @@ def render():
         <div style='width:56px;height:56px;border-radius:50%;background:{PRIMARY};color:white;font-weight:700;
         font-size:1.2rem;display:flex;align-items:center;justify-content:center;margin:0 auto 8px'>{initials}</div>
         <b>{nm}</b><br><span style='color:#6b7280;font-size:.85rem'>{roll} · {SCHOOL}</span><br>
-        <a href='mailto:{email}' style='font-size:.85rem'>{email}</a></div>""", unsafe_allow_html=True)
+        <a href='mailto:{email}' style='font-size:.85rem'>{email}</a>{_linkedin_button(nm)}</div>""",
+                     unsafe_allow_html=True)
     st.write("")
-    st.markdown(f"**Mentor:** {MENTOR} · **Institution:** {SCHOOL}")
+    st.caption(f"Faculty mentor: {MENTOR}")
 
     st.subheader("What's inside")
     st.markdown(
