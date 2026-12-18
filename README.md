@@ -4,17 +4,19 @@
 what they do, how risky they are, the best way to combine them, where prices and volatility may head, what
 classic trading rules say today, and a plain-language recommendation.
 
-**Live app:** https://hunch-nmims.streamlit.app/
+**Live app:** https://bankpulseanalytics-nmims.streamlit.app/
 
-Built by **Group 10, NMIMS Bengaluru** (Financial Analytics) · Mentor: **Dr. Neha Chhabra Roy**
+Built by **Arpita Garg, Aarushi Chand, Preethi Jain, Sunayana K and Gayathri Prakash** — Group 10, NMIMS Bengaluru (Financial Analytics).
 
-| Team member | Email |
-|---|---|
-| Aarushi Chand (G002) | aarushi.chand170@nmims.in |
-| Preethi Jain (G038) | preethi.jain832@nmims.in |
-| Arpita Garg (G012) | arpita.garg787@nmims.in |
-| Sunayana K (G054) | SUNAYANA.K008@nmims.in |
-| Gayathri Prakash (G021) | gayathri.prakash041@nmims.in |
+| Team member | Email | LinkedIn |
+|---|---|---|
+| Arpita Garg (G012) | arpita.garg787@nmims.in | [arpitagarg](https://www.linkedin.com/in/arpitagarg/) |
+| Aarushi Chand (G002) | aarushi.chand170@nmims.in | [aarushichand](https://www.linkedin.com/in/aarushichand/) |
+| Preethi Jain (G038) | preethi.jain832@nmims.in | [preethipjain](https://www.linkedin.com/in/preethipjain/) |
+| Sunayana K (G054) | SUNAYANA.K008@nmims.in | [sunayanakanzal](https://www.linkedin.com/in/sunayanakanzal/) |
+| Gayathri Prakash (G021) | gayathri.prakash041@nmims.in | [gayathri-prakash](https://www.linkedin.com/in/gayathri-prakash-440579281/) |
+
+Faculty mentor: Dr. Neha Chhabra Roy
 
 ---
 
