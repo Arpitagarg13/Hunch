@@ -69,7 +69,7 @@ Group 10 · Financial Analytics · NMIMS Bengaluru · Faculty mentor: Dr. Neha C
 ## 🚀 Run it yourself
 
 ```bash
-git clone https://github.com/<your-username>/hunch.git
+git clone https://github.com/Arpitagarg13/hunch.git
 cd hunch
 pip install -r requirements.txt
 streamlit run app.py
