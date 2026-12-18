@@ -19,7 +19,7 @@ GROUP_MEMBERS = [            # (roll no., name, NMIMS email)
     ("G054", "Sunayana K", "SUNAYANA.K008@nmims.in"),
     ("G021", "Gayathri Prakash", "gayathri.prakash041@nmims.in"),
 ]
-GITHUB_URL = "https://github.com/Arpitagarg13/Hunch"   # <-- paste your repo link
+GITHUB_URL = "https://github.com/<your-username>/<your-repo>"   # <-- paste your repo link
 
 # ----------------------------------------------------------------------------
 # STOCKS  (Yahoo Finance NSE tickers)
@@ -142,3 +142,45 @@ COMPANY_PROFILES = {
                  "acquired Citibank's India consumer business in 2023.",
     },
 }
+
+
+# ============================================================
+# ########## MAKE CHANGES HERE: INDEX MEMBERS ##########
+# NSE rebalances these in March and September. Lists below are as of December 2026
+# (Nifty 50 after the 30 Sep 2026 rebalance; Nifty Bank with 14 banks).
+# Format: "NSE symbol": ("Company name", "Sector")
+# ============================================================
+NIFTY50 = {
+    "ADANIENT": ("Adani Enterprises", "Conglomerate"), "ADANIPORTS": ("Adani Ports", "Infrastructure"),
+    "APOLLOHOSP": ("Apollo Hospitals", "Healthcare"), "ASIANPAINT": ("Asian Paints", "Consumer"),
+    "AXISBANK": ("Axis Bank", "Banks"), "BAJAJ-AUTO": ("Bajaj Auto", "Auto"),
+    "BAJFINANCE": ("Bajaj Finance", "Finance"), "BAJAJFINSV": ("Bajaj Finserv", "Finance"),
+    "BEL": ("Bharat Electronics", "Defence"), "BHARTIARTL": ("Bharti Airtel", "Telecom"),
+    "BSE": ("BSE Ltd", "Finance"), "CIPLA": ("Cipla", "Pharma"), "COALINDIA": ("Coal India", "Energy"),
+    "DRREDDY": ("Dr. Reddy's", "Pharma"), "EICHERMOT": ("Eicher Motors", "Auto"),
+    "ETERNAL": ("Eternal (Zomato)", "Internet"), "GRASIM": ("Grasim Industries", "Cement"),
+    "HCLTECH": ("HCLTech", "IT"), "HDFCBANK": ("HDFC Bank", "Banks"), "HDFCLIFE": ("HDFC Life", "Insurance"),
+    "HINDALCO": ("Hindalco", "Metals"), "HINDUNILVR": ("Hindustan Unilever", "FMCG"),
+    "ICICIBANK": ("ICICI Bank", "Banks"), "INFY": ("Infosys", "IT"), "INDIGO": ("IndiGo", "Aviation"),
+    "ITC": ("ITC", "FMCG"), "JIOFIN": ("Jio Financial", "Finance"), "JSWSTEEL": ("JSW Steel", "Metals"),
+    "KOTAKBANK": ("Kotak Mahindra Bank", "Banks"), "LT": ("Larsen & Toubro", "Infrastructure"),
+    "M&M": ("Mahindra & Mahindra", "Auto"), "MARUTI": ("Maruti Suzuki", "Auto"),
+    "MAXHEALTH": ("Max Healthcare", "Healthcare"), "NESTLEIND": ("Nestle India", "FMCG"),
+    "NTPC": ("NTPC", "Power"), "ONGC": ("ONGC", "Energy"), "POWERGRID": ("Power Grid", "Power"),
+    "RELIANCE": ("Reliance Industries", "Energy"), "SBILIFE": ("SBI Life", "Insurance"),
+    "SHRIRAMFIN": ("Shriram Finance", "Finance"), "SBIN": ("State Bank of India", "Banks"),
+    "SUNPHARMA": ("Sun Pharma", "Pharma"), "TCS": ("TCS", "IT"), "TATACONSUM": ("Tata Consumer", "FMCG"),
+    "TMPV": ("Tata Motors PV", "Auto"), "TATASTEEL": ("Tata Steel", "Metals"), "TECHM": ("Tech Mahindra", "IT"),
+    "TITAN": ("Titan Company", "Consumer"), "TRENT": ("Trent", "Retail"), "ULTRACEMCO": ("UltraTech Cement", "Cement"),
+}
+NIFTY_BANK = {
+    "HDFCBANK": ("HDFC Bank", "Private"), "ICICIBANK": ("ICICI Bank", "Private"), "SBIN": ("State Bank of India", "Public"),
+    "KOTAKBANK": ("Kotak Mahindra Bank", "Private"), "AXISBANK": ("Axis Bank", "Private"),
+    "PNB": ("Punjab National Bank", "Public"), "UNIONBANK": ("Union Bank of India", "Public"),
+    "BANKBARODA": ("Bank of Baroda", "Public"), "CANBK": ("Canara Bank", "Public"),
+    "FEDERALBNK": ("Federal Bank", "Private"), "AUBANK": ("AU Small Finance Bank", "Private"),
+    "INDUSINDBK": ("IndusInd Bank", "Private"), "IDFCFIRSTB": ("IDFC First Bank", "Private"),
+    "YESBANK": ("Yes Bank", "Private"),
+}
+INDICES = {"^NSEI": ("Nifty 50", NIFTY50), "^NSEBANK": ("Nifty Bank", NIFTY_BANK)}
+INDEX_NAMES = {f"{s}.NS": n for d in (NIFTY50, NIFTY_BANK) for s, (n, _) in d.items()}
