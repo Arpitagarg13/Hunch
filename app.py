@@ -2,7 +2,7 @@ import os
 
 import streamlit as st
 
-from modules import (about, algorithmic_trading, ardl, company, forecast, home, investor_advice,
+from modules import (about, index_view, algorithmic_trading, ardl, company, forecast, home, investor_advice,
                      portfolio, risk_returns, stock_ml)
 from modules.common import THEMES, inject_css, stock_picker
 from utils.config import APP_NAME, GROUP_NAME, SCHOOL
@@ -42,6 +42,7 @@ pages = {
     "Explore": [
         st.Page(home.render, title="Home", icon="🏠", url_path="home", default=True),
         st.Page(company.render, title="Company Profile", icon="🏢", url_path="company"),
+        st.Page(index_view.render, title="Market Indices", icon="📊", url_path="indices"),
     ],
     "Analyse": [
         st.Page(risk_returns.render, title="Risk & Returns", icon="⚖️", url_path="risk"),
