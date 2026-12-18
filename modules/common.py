@@ -201,6 +201,10 @@ def inject_css():
       .ss-hero {{ padding: 1.6rem 1.8rem; border-radius: 16px; color: white;
                   background: linear-gradient(120deg, #163A6B 0%, {PRIMARY_LIGHT} 100%); }}
       #MainMenu, footer {{ visibility: hidden; }}
+      [data-testid="stHeaderActionElements"], .stMarkdown a.anchor-link, h1 a[href^="#"], h2 a[href^="#"],
+      h3 a[href^="#"], h4 a[href^="#"] {{ display: none !important; }}
+      [data-testid="stPageLink"] a {{ background: #E3ECF8; border-radius: 10px; padding: 6px 12px;
+                                       font-weight: 600; }}
     </style>
     """, unsafe_allow_html=True)
 

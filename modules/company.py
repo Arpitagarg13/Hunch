@@ -24,8 +24,8 @@ def get_info(ticker: str) -> dict:
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner="Loading financial statements…")
-def get_financials(ticker: str):
-    return co.fetch_financials(ticker)
+def get_track_record(ticker: str):
+    return co.fetch_track_record(ticker)
 
 
 @st.cache_data(ttl=1800, show_spinner="Loading latest news…")
@@ -128,47 +128,67 @@ def render():
     fig.update_layout(title=f"{name(t)} — share price ({rng})")
     st.plotly_chart(style(fig, 480, "₹"), width="stretch")
 
-    # ---------- Live financial statements (any company) ----------
-    fin = None if offline else get_financials(t)
-    if fin is not None and not fin.empty:
-        st.subheader("Financial performance (annual, ₹ crore)")
-        fig = go.Figure()
-        for c, colr in zip([c for c in ["Revenue", "Operating profit", "Net profit"] if c in fin],
-                           ["#9ec5f0", "#257de0", PRIMARY]):
-            fig.add_trace(go.Bar(x=fin.index, y=fin[c], name=c, marker_color=colr,
-                                 hovertemplate="₹%{y:,.0f} cr<extra>" + c + "</extra>"))
-        fig.update_layout(title=f"{name(t)} — revenue and profit", barmode="group", bargap=0.25, hovermode="closest")
-        st.plotly_chart(style(fig, 380, "₹ crore"), width="stretch")
-        if "Revenue" in fin and "Net profit" in fin and len(fin) >= 2:
-            g = fin["Net profit"].iloc[-1] / fin["Net profit"].iloc[0] - 1 if fin["Net profit"].iloc[0] > 0 else np.nan
-            margin = fin["Net profit"].iloc[-1] / fin["Revenue"].iloc[-1] if fin["Revenue"].iloc[-1] else np.nan
-            st.caption(f"Latest net profit margin: {margin:.1%}" + (f" · Profit growth {fin.index[0]}→{fin.index[-1]}: {g:+.0%}"
-                                                                     if pd.notna(g) else ""))
-        download_csv(fin, f"financials_{name(t).replace(' ', '_')}.csv")
-
-    # ---------- Fundamentals (Bloomberg, where collected) ----------
-    if os.path.exists(FUND_FILE):
-        fund = pd.read_csv(FUND_FILE)
-        f = fund[fund["Bank"] == name(t)]
-        if not f.empty:
-            st.subheader("10-year financial track record (Bloomberg)")
-            metrics = ["ROA (%)", "ROE (%)", "NIM (%)", "GNPA (%)", "NNPA (%)", "CRAR (%)", "Cost-to-Income (%)",
-                       "Net Profit (₹ Cr)", "Total Assets (₹ Cr)", "P/B (x)"]
-            metrics = [m for m in metrics if m in f]
-            m = st.radio("Metric", metrics, horizontal=True, key="co_fund_metric")
-            fig = go.Figure(go.Bar(x=f["Fiscal Year"], y=f[m], marker_color=color(t),
-                                   text=f[m].round(2), textposition="outside"))
+    # ---------- Financial track record ----------
+    fund = pd.read_csv(FUND_FILE) if os.path.exists(FUND_FILE) else pd.DataFrame()
+    f = fund[fund["Ticker"] == t] if "Ticker" in fund else pd.DataFrame()
+    explain = ("- **ROA / ROE** – profit earned on assets / on shareholders' money (higher is better)\n"
+               "- **Net margin** – profit kept from every ₹100 of revenue\n"
+               "- **NIM** – a bank's margin between interest earned and interest paid\n"
+               "- **GNPA / NNPA** – share of bad loans before / after provisions (lower is better)\n"
+               "- **CRAR** – capital cushion against losses (RBI minimum 9% plus buffers)\n"
+               "- **Cost-to-Income** – operating cost per ₹ of income (lower is better)\n"
+               "- **Debt / Equity** – borrowing relative to shareholders' money (lower = less leverage)")
+    if not f.empty:
+        st.subheader("10-year financial track record (Bloomberg, FY17–FY26)")
+        metrics = ["ROA (%)", "ROE (%)", "NIM (%)", "GNPA (%)", "NNPA (%)", "CRAR (%)", "Cost-to-Income (%)",
+                   "Net Profit (₹ Cr)", "Total Assets (₹ Cr)", "Total Deposits (₹ Cr)", "P/B (x)"]
+        metrics = [m for m in metrics if m in f and f[m].notna().any()]
+        m = st.radio("Metric", metrics, horizontal=True, key="co_fund_metric")
+        c1, c2 = st.columns([3, 2])
+        fig = go.Figure(go.Bar(x=f["Fiscal Year"], y=f[m], marker_color=color(t),
+                               text=f[m].round(2), textposition="outside"))
+        fig.update_layout(title=f"{name(t)} — {m}", hovermode="closest")
+        c1.plotly_chart(style(fig, 380, m), width="stretch")
+        latest_fy = f.dropna(subset=[m])["Fiscal Year"].max()
+        peers = fund[fund["Fiscal Year"] == latest_fy][["Ticker", "Bank", m]].dropna().sort_values(m)
+        if len(peers) > 1:
+            fig = go.Figure(go.Bar(x=peers[m], y=peers["Bank"], orientation="h",
+                                   marker_color=[color(t) if x == t else "#C9D6E8" for x in peers["Ticker"]],
+                                   text=peers[m].round(2), textposition="outside"))
+            lo, hi = min(0, peers[m].min()), peers[m].max()
+            fig.update_xaxes(range=[lo * 1.25, hi * 1.25 if hi > 0 else 1])
+            fig.update_layout(title=f"Peer comparison — {m}, {latest_fy}", hovermode="closest")
+            c2.plotly_chart(style(fig, 380), width="stretch")
+        st.caption("Source: Bloomberg Terminal (NMIMS Bengaluru Division B data collection, 11 banks). "
+                   "Unit errors in the raw sheets were corrected — see data_collection/build_fundamentals.py.")
+        with st.expander("What do these mean?"):
+            st.markdown(explain)
+        if show_technical():
+            st.dataframe(f.set_index("Fiscal Year").drop(columns=["Ticker", "Bank"]), width="stretch")
+        download_csv(f.set_index("Fiscal Year"), f"fundamentals_{name(t).replace(' ', '_')}.csv")
+    else:
+        tr = None if offline else get_track_record(t)
+        if tr is not None:
+            st.subheader(f"Financial track record (last {len(tr)} years, Yahoo Finance)")
+            m = st.radio("Metric", list(tr.columns), horizontal=True, key="co_tr_metric")
+            fig = go.Figure(go.Bar(x=tr.index, y=tr[m], marker_color=color(t),
+                                   text=tr[m].round(2), textposition="outside"))
             fig.update_layout(title=f"{name(t)} — {m}", hovermode="closest")
-            st.plotly_chart(style(fig, 360, m), width="stretch")
+            st.plotly_chart(style(fig, 380, m), width="stretch")
+            st.caption("Calculated from annual income statements and balance sheets on Yahoo Finance, which "
+                       "publishes about the last 4–5 years. Ten-year histories are available for the 11 banks "
+                       "with Bloomberg data.")
             with st.expander("What do these mean?"):
-                st.markdown("- **ROA / ROE** – profit earned on assets / on shareholders' money (higher is better)\n"
-                            "- **NIM** – margin between interest earned and paid\n"
-                            "- **GNPA / NNPA** – share of bad loans before / after provisions (lower is better)\n"
-                            "- **CRAR** – capital cushion against losses (RBI minimum 9% + buffer)\n"
-                            "- **Cost-to-Income** – operating cost per ₹ of income (lower is better)")
+                st.markdown(explain)
             if show_technical():
-                st.dataframe(f.set_index("Fiscal Year").drop(columns=["Bank"]), width="stretch")
-            download_csv(f.set_index("Fiscal Year"), f"fundamentals_{name(t).replace(' ', '_')}.csv")
+                st.dataframe(tr.round(2), width="stretch")
+            download_csv(tr, f"track_record_{name(t).replace(' ', '_')}.csv")
+        else:
+            st.subheader("Financial track record")
+            st.info("Annual financial statements for this company aren't available right now (Yahoo Finance did "
+                    "not return them, or Offline mode is on). Ten-year Bloomberg histories are available for 11 banks: "
+                    + ", ".join(sorted(fund["Bank"].unique())) + "." if not fund.empty else
+                    "Annual financial statements aren't available right now.")
 
     # ---------- News ----------
     st.subheader("📰 Latest news")

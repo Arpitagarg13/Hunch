@@ -85,11 +85,23 @@ def render():
     st.subheader("🧭 How to use this app")
     g = st.columns(4)
     guide = [
-        ("1 · Pick your stocks", "Use <b>Your stocks</b> in the sidebar. We start with four banks — add any NSE company."),
-        ("2 · Learn about a company", "<b>Company Profile</b>: what it does, key numbers, price history and the latest news."),
-        ("3 · Check risk & build a portfolio", "<b>Risk & Returns</b> and <b>Portfolio Builder</b> show how risky each stock is and the best mix."),
-        ("4 · See forecasts & advice", "<b>Forecasts</b>, <b>Trading Signals</b> and <b>Investor Advice</b> turn the data into a view."),
+        ("1 · Pick your stocks", "Use <b>Your stocks</b> in the sidebar. We start with four banks — add any NSE "
+                                 "company or pick a ready-made basket.", None, None),
+        ("2 · Learn about a company", "What it does, key numbers, price history, financial track record and the "
+                                      "latest news.", "company", "Open Company Profile"),
+        ("3 · Check risk & build a portfolio", "How risky each stock is and the best way to mix them.",
+         "portfolio", "Open Portfolio Builder"),
+        ("4 · See forecasts & advice", "Price and volatility forecasts, today's trading signals and our overall "
+                                       "view.", "advice", "Open Investor Advice"),
     ]
-    for col, (h, t) in zip(g, guide):
-        col.markdown(f"<div class='ss-card'><h4>{h}</h4>{t}</div>", unsafe_allow_html=True)
+    page_objs = st.session_state.get("_pages", {})
+    for col, (h, t, target, label) in zip(g, guide):
+        with col:
+            st.markdown(f"<div class='ss-card' style='min-height:200px;margin-bottom:8px'><div style='font-family:Poppins,Inter,sans-serif;font-weight:600;"
+                        f"font-size:1.05rem;color:{PRIMARY};margin-bottom:6px'>{h}</div>{t}</div>",
+                        unsafe_allow_html=True)
+            if target and target in page_objs:
+                st.page_link(page_objs[target], label=label + " →")
+            elif target is None:
+                st.caption("👈 Open the sidebar (top-left arrow on mobile)")
     footer()
