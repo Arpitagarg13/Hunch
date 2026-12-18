@@ -79,7 +79,7 @@ def render():
             "An AUC that is high on the test set but near 0.50 in time-series cross-validation is likely luck, not skill.")
 
     # --- Deep dive ---
-    st.subheader("2 · Bank deep-dive")
+    st.subheader("2 · Stock deep-dive")
     bank = st.selectbox("Stock", list(BANKS), format_func=name, key="sml_bank")
     r = res[bank]
     st.dataframe(r["table"].drop(columns=["TP", "FN", "FP", "TN"], errors="ignore").style.format(precision=3)
@@ -93,7 +93,7 @@ def render():
                                  line=dict(color=MODEL_COLORS[m], width=2)))
     fig.add_trace(go.Scatter(x=r["bh_wealth"].index, y=r["bh_wealth"], name="Buy & hold", mode="lines",
                              line=dict(color=ink(), width=2, dash="dot")))
-    fig.update_layout(title=f"{name(bank)} — ML trading rule on the test period (growth of ₹1)")
+    fig.update_layout(title=f"{name(bank)} — ML rule vs buy & hold")
     c1.plotly_chart(style(fig, 400, "Value of ₹1"), width="stretch")
 
     imp = r["importance"].sort_values().tail(10)

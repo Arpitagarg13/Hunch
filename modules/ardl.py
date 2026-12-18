@@ -57,7 +57,7 @@ def render():
       with technical("🔬 Model specification"):
         st.latex(r"\ln P_t = c + \sum_{i=1}^{p}\phi_i \ln P_{t-i} + \sum_{k}\sum_{j=0}^{q_k}\beta_{kj}\ln X_{k,t-j} + \varepsilon_t")
         st.latex(r"\Delta\ln P_t = c + \alpha\,(\ln P_{t-1} - \theta' \ln X_{t-1}) + \sum \gamma_i \Delta\ln P_{t-i} + \sum \delta_{kj}\Delta\ln X_{k,t-j} + \varepsilon_t")
-        st.markdown("- **δ** (short-run): immediate elasticity of the bank price to a factor change.\n"
+        st.markdown("- **δ** (short-run): immediate elasticity of the stock price to a factor change.\n"
                     "- **θ** (long-run): equilibrium elasticity.\n"
                     "- **α** (speed of adjustment): must be negative and significant; "
                     "share of a deviation from equilibrium corrected each day.\n"
