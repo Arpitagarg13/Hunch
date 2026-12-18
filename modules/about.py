@@ -1,4 +1,6 @@
 """About: the team, contact details, methods and data sources."""
+from pathlib import Path
+
 import streamlit as st
 
 from modules.common import (footer, header, PRIMARY)
@@ -37,7 +39,14 @@ def _linkedin_button(member: str) -> str:
             f"font-weight:600;padding:5px 12px;border-radius:8px'>{LINKEDIN_ICON}&nbsp; LinkedIn</a></div>")
 
 
+LOGO = Path(__file__).resolve().parent.parent / "assets" / "nmims_bengaluru.png"
+
+
 def render():
+    if LOGO.exists():
+        c1, c2, c3 = st.columns([1, 1.2, 1])
+        with c2:
+            st.image(str(LOGO), width="stretch")
     header(f"👥 About {APP_NAME}", "Who built this app, how it works and where the data comes from.")
 
     st.markdown(f"""<div class='ss-card'>

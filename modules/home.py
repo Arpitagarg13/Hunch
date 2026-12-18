@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from modules.common import (color, data_or_stop, download_csv, footer, name, PRIMARY, stocks, style)
-from utils.config import APP_NAME, APP_TAGLINE, GROUP_MEMBERS, GROUP_NAME, SCHOOL
+from utils.config import APP_NAME, GROUP_MEMBERS
 
 PERIODS = {"1 Month": 21, "3 Months": 63, "6 Months": 126, "1 Year": 252, "3 Years": 756, "5 Years": 1260}
 
@@ -19,13 +19,18 @@ def _ret(s: pd.Series, n: int):
 
 
 def render():
+    names = " · ".join(nm for _, nm, _ in GROUP_MEMBERS)
     st.markdown(f"""
-    <div class="ss-hero">
-      <div style="font-size:.8rem;letter-spacing:.1em;opacity:.85">BY {" · ".join(nm.upper() for _, nm, _ in GROUP_MEMBERS)}</div>
-      <div style="font-size:2.3rem;font-weight:700;margin:.15rem 0">{APP_NAME}</div>
-      <div style="font-size:1.1rem;opacity:.95">{APP_TAGLINE}. Research companies, compare risk,
-      build a portfolio and see what the data says, all in one place.</div>
-      <div style="font-size:.85rem;opacity:.8;margin-top:.5rem">{GROUP_NAME} · {SCHOOL}</div>
+    <div style="text-align:center;padding:1.6rem 0 .6rem">
+      <div style="display:inline-flex;align-items:center;gap:1rem">
+        <svg width="78" height="78" viewBox="4 4 48 48" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))">
+          <rect x="4" y="4" width="48" height="48" rx="12" fill="var(--ss-primary2)"/>
+          <polyline points="13,40 23,30 31,35 43,18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="35,18 43,18 43,26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span style="font-family:Poppins,Inter,sans-serif;font-size:3.6rem;font-weight:800;line-height:1;color:var(--ss-primary);letter-spacing:-.02em">{APP_NAME}</span>
+      </div>
+      <div style="margin-top:1rem;font-size:1.02rem;font-weight:500;color:var(--ss-text);opacity:.85">{names}</div>
     </div>""", unsafe_allow_html=True)
     st.write("")
 
