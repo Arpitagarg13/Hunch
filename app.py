@@ -57,6 +57,7 @@ pages = {
 # ============================================================
 
 nav = st.navigation(pages, position="sidebar", expanded=True)
+st.session_state["_pages"] = {pg.url_path: pg for group in pages.values() for pg in group}
 
 stock_picker()
 st.sidebar.divider()
