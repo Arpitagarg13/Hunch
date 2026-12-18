@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from modules.common import (BANK_COLORS, NEUTRAL, data_or_stop, download_csv, footer, header, name,
+from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
                             rf_input, show_technical, stocks, style, technical, window_selector)
 from utils.data import slice_window
 from utils import algo_engine as ae
@@ -75,7 +75,7 @@ def render():
         sig_cols[i % len(sig_cols)].markdown(
             f"<div class='ss-card' style='margin-bottom:12px'><h4>{name(t)}</h4>"
             f"<span style='background:{bg};color:{fg};font-weight:700;padding:3px 10px;border-radius:8px'>{txt}</span>"
-            f"<div style='margin-top:8px;font-size:.9rem;color:#4a5563'>Rule: <i>{best[t]}</i><br>"
+            f"<div style='margin-top:8px;font-size:.9rem;color:var(--ss-muted)'>Rule: <i>{best[t]}</i><br>"
             f"Trend: <b>{trend}</b> · RSI <b>{ind_now['RSI']:.0f}</b></div></div>", unsafe_allow_html=True)
     st.caption("Signal from each stock's best-performing rule over the chosen period. RSI above 70 = overbought, "
                "below 30 = oversold. Signals are educational, not recommendations.")
@@ -107,7 +107,7 @@ def render():
     fig = make_subplots(rows=3, cols=1, shared_xaxes=True, row_heights=[0.55, 0.22, 0.23], vertical_spacing=0.04,
                         subplot_titles=(f"{name(bank)} price, moving averages & signals", "MACD", "RSI"))
     fig.add_trace(go.Scatter(x=ind.index, y=ind["Close"], name="Close", line=dict(color=BANK_COLORS[bank], width=2)), 1, 1)
-    fig.add_trace(go.Scatter(x=ind.index, y=ind["SMA_fast"], name=f"SMA {fast}", line=dict(color="#191919", width=1.5)), 1, 1)
+    fig.add_trace(go.Scatter(x=ind.index, y=ind["SMA_fast"], name=f"SMA {fast}", line=dict(color=ink(), width=1.5)), 1, 1)
     fig.add_trace(go.Scatter(x=ind.index, y=ind["SMA_slow"], name=f"SMA {slow}", line=dict(color=NEUTRAL, width=1.5, dash="dot")), 1, 1)
     # position changes the day after the signal -> shift back to the signal day
     sig = ae.signals_from_position(bt["position"]).shift(-1).fillna(False).astype(bool)
@@ -118,7 +118,7 @@ def render():
     fig.add_trace(go.Scatter(x=sig.index[sell], y=px.to_numpy()[sell], mode="markers", name="Sell",
                              marker=dict(symbol="triangle-down", size=11, color="#ec4647", line=dict(color="white", width=1))), 1, 1)
     fig.add_trace(go.Bar(x=ind.index, y=ind["MACD_hist"], name="MACD hist", marker_color=NEUTRAL, showlegend=False), 2, 1)
-    fig.add_trace(go.Scatter(x=ind.index, y=ind["MACD"], name="MACD", line=dict(color="#191919", width=1.5)), 2, 1)
+    fig.add_trace(go.Scatter(x=ind.index, y=ind["MACD"], name="MACD", line=dict(color=ink(), width=1.5)), 2, 1)
     fig.add_trace(go.Scatter(x=ind.index, y=ind["MACD_signal"], name="Signal", line=dict(color="#f47230", width=1.5)), 2, 1)
     fig.add_trace(go.Scatter(x=ind.index, y=ind["RSI"], name="RSI", line=dict(color="#6a4ce2", width=1.5)), 3, 1)
     for lvl in (rsi_low, rsi_high):
@@ -131,7 +131,7 @@ def render():
                                  line=dict(width=3 if k == strat else 1.3),
                                  opacity=1 if k == strat else 0.55))
     fig.add_trace(go.Scatter(x=bt.index, y=bt["bh_wealth"], name="Buy & Hold", mode="lines",
-                             line=dict(color="#191919", width=2, dash="dot")))
+                             line=dict(color=ink(), width=2, dash="dot")))
     fig.update_layout(title=f"{name(bank)} — growth of ₹1 by strategy ({label})")
     st.plotly_chart(style(fig, 440, "Value of ₹1"), width="stretch")
     st.dataframe(table.style.format(precision=2).highlight_max(subset=["Sharpe Ratio"], color="#d6ecff"),
@@ -150,7 +150,7 @@ def render():
     fig.add_trace(go.Scatter(x=algo_port.index, y=(1 + algo_port).cumprod(), name="Algo portfolio",
                              line=dict(color="#6a4ce2", width=2.5)))
     fig.add_trace(go.Scatter(x=bh_port.index, y=(1 + bh_port).cumprod(), name="Equal-weight buy & hold",
-                             line=dict(color="#191919", width=2, dash="dot")))
+                             line=dict(color=ink(), width=2, dash="dot")))
     fig.update_layout(title="Algo portfolio vs passive equal-weight portfolio")
     st.plotly_chart(style(fig, 400, "Value of ₹1"), width="stretch")
     comp = pd.DataFrame({
@@ -196,7 +196,7 @@ def render():
     fig.add_trace(go.Scatter(x=oa.index, y=(1 + oa).cumprod(), name="Algo portfolio (out of sample)",
                              line=dict(color="#6a4ce2", width=2.5)))
     fig.add_trace(go.Scatter(x=ob.index, y=(1 + ob).cumprod(), name="Equal-weight buy & hold",
-                             line=dict(color="#191919", width=2, dash="dot")))
+                             line=dict(color=ink(), width=2, dash="dot")))
     fig.update_layout(title=f"Test period from {pd.Timestamp(split):%d-%b-%Y}: growth of ₹1")
     st.plotly_chart(style(fig, 380, "Value of ₹1"), width="stretch")
     oos_comp = pd.DataFrame({

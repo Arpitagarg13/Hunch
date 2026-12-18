@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (color, data_or_stop, download_csv, footer, header, name, show_technical,
+from modules.common import (color, data_or_stop, download_csv, footer, header, ink, name, show_technical,
                             stocks, style, technical, window_selector)
 from utils.data import slice_window
 from utils import forecast_engine as fe
@@ -71,7 +71,7 @@ def render():
                              fillcolor="rgba(37,125,224,0.22)", line=dict(width=0), name="80% range",
                              hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=fc.index, y=fc["Forecast"], name="Forecast", mode="lines",
-                             line=dict(color="#191919", width=2, dash="dash"), hovertemplate="₹%{y:,.2f}"))
+                             line=dict(color=ink(), width=2, dash="dash"), hovertemplate="₹%{y:,.2f}"))
     fig.update_layout(title=f"{name(t)} — ARIMA{arima['order']} price forecast")
     st.plotly_chart(style(fig, 450, "₹"), width="stretch")
     download_csv(fc.round(2), f"price_forecast_{name(t).replace(' ', '_')}.csv")
@@ -84,7 +84,7 @@ def render():
     fig.add_trace(go.Scatter(x=cv.index, y=cv, name=f"{vol['best']} volatility", mode="lines",
                              line=dict(color=color(t), width=2)))
     fig.add_trace(go.Scatter(x=vol["forecast_vol"].index, y=vol["forecast_vol"], name="Forecast", mode="lines",
-                             line=dict(color="#191919", width=2, dash="dash")))
+                             line=dict(color=ink(), width=2, dash="dash")))
     fig.add_hline(y=vol["avg_vol"], line=dict(color="#9aa3ad", dash="dot", width=1),
                   annotation_text="long-run average", annotation_position="top left")
     fig.update_layout(title="Daily volatility (annualised, %) from the best ARCH/GARCH model")

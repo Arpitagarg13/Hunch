@@ -8,8 +8,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (BANK_COLORS, NEUTRAL, data_or_stop, download_csv, footer, header,
-                            name, rf_input, show_technical, stocks, style, technical)
+from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
+                            rf_input, show_technical, stocks, style, technical)
 from utils import stock_ml_engine as sme
 
 MODEL_COLORS = {"Logistic Regression": "#257de0", "Decision Tree": "#f47230", "Random Forest": "#00b894"}
@@ -92,7 +92,7 @@ def render():
         fig.add_trace(go.Scatter(x=d["wealth"].index, y=d["wealth"], name=m, mode="lines",
                                  line=dict(color=MODEL_COLORS[m], width=2)))
     fig.add_trace(go.Scatter(x=r["bh_wealth"].index, y=r["bh_wealth"], name="Buy & hold", mode="lines",
-                             line=dict(color="#191919", width=2, dash="dot")))
+                             line=dict(color=ink(), width=2, dash="dot")))
     fig.update_layout(title=f"{name(bank)} — ML trading rule on the test period (growth of ₹1)")
     c1.plotly_chart(style(fig, 400, "Value of ₹1"), width="stretch")
 

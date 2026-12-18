@@ -8,9 +8,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (BANK_COLORS, NEUTRAL, data_or_stop, download_csv, footer, header,
-                            line_chart, name, rf_input, show_technical, stocks, style, technical,
-                            window_selector)
+from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, ink, line_chart, name,
+                            NEUTRAL, rf_input, show_technical, stocks, style, technical, window_selector)
 from utils.config import EVENTS, MARKET_INDEX
 from utils.data import bank_prices, simple_returns, slice_window
 from utils import portfolio_engine as pe
@@ -122,7 +121,7 @@ def render():
     with b2:
         uw = (1 + user_rets).cumprod()
         fig = go.Figure()
-        for col_, colr in zip(uw.columns, ["#6a4ce2", NEUTRAL, "#191919"]):
+        for col_, colr in zip(uw.columns, ["#6a4ce2", NEUTRAL, ink()]):
             fig.add_trace(go.Scatter(x=uw.index, y=uw[col_], name=col_, mode="lines",
                                      line=dict(color=colr, width=2.5 if col_ == "Your portfolio" else 1.5,
                                                dash=None if col_ == "Your portfolio" else "dot")))
@@ -142,7 +141,7 @@ def render():
                                          colorbar=dict(title="Sharpe")),
                              name="Random portfolios", hovertemplate="σ %{x:.1f}% · r %{y:.1f}%"))
     fig.add_trace(go.Scatter(x=ef["Volatility"] * 100, y=ef["Return"] * 100, mode="lines",
-                             line=dict(color="#191919", width=2), name="Efficient frontier"))
+                             line=dict(color=ink(), width=2), name="Efficient frontier"))
     for t in tickers:
         i = tickers.index(t)
         fig.add_trace(go.Scatter(x=[np.sqrt(cov[i, i] * 252) * 100], y=[mu[i] * 252 * 100], mode="markers+text",
@@ -152,7 +151,7 @@ def render():
     for k, sym in zip(["Minimum Risk", "Maximum Sharpe"], ["diamond", "star"]):
         r_, v_, _ = pe.port_stats(ports[k], mu, cov, rf)
         fig.add_trace(go.Scatter(x=[v_ * 100], y=[r_ * 100], mode="markers", name=k,
-                                 marker=dict(symbol=sym, size=16, color="#191919", line=dict(color="white", width=2))))
+                                 marker=dict(symbol=sym, size=16, color=ink(), line=dict(color="white", width=2))))
     fig.update_layout(title="Risk–return space and efficient frontier", hovermode="closest")
     st.plotly_chart(style(fig, 520, "Annual return (%)", "Annual volatility (%)"), width="stretch")
 
@@ -179,7 +178,7 @@ def render():
     for i, col in enumerate(wealth):
         fig.add_trace(go.Scatter(x=wealth.index, y=wealth[col], name=friendly.get(col, col), mode="lines",
                                  line=dict(width=2, dash="dot" if col == "Nifty 50" else None,
-                                           color=["#191919", "#6a4ce2", "#ee7fac", NEUTRAL, "#008a17"][i % 5])))
+                                           color=[ink(), "#6a4ce2", "#ee7fac", NEUTRAL, "#008a17"][i % 5])))
     for d, lab in EVENTS:
         if wealth.index.min() <= pd.Timestamp(d) <= wealth.index.max():
             fig.add_vline(x=pd.Timestamp(d), line=dict(color="rgba(128,128,128,0.4)", dash="dash"))

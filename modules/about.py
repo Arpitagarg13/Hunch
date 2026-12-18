@@ -1,7 +1,7 @@
 """About: the team, contact details, methods and data sources."""
 import streamlit as st
 
-from modules.common import PRIMARY, footer, header
+from modules.common import (footer, header, PRIMARY)
 from utils.config import APP_NAME, COURSE, GITHUB_URL, GROUP_MEMBERS, GROUP_NAME, MENTOR, SCHOOL
 
 
@@ -55,7 +55,7 @@ def render():
         col.markdown(f"""<div class='ss-card' style='text-align:center'>
         <div style='width:56px;height:56px;border-radius:50%;background:{PRIMARY};color:white;font-weight:700;
         font-size:1.2rem;display:flex;align-items:center;justify-content:center;margin:0 auto 8px'>{initials}</div>
-        <b>{nm}</b><br><span style='color:#6b7280;font-size:.85rem'>{roll} · {SCHOOL}</span><br>
+        <b>{nm}</b><br><span style='color:var(--ss-muted);font-size:.85rem'>{roll} · {SCHOOL}</span><br>
         <a href='mailto:{email}' style='font-size:.85rem'>{email}</a>{_linkedin_button(nm)}</div>""",
                      unsafe_allow_html=True)
     st.write("")

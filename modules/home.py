@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (PRIMARY, color, data_or_stop, download_csv, footer, name, stocks, style)
+from modules.common import (color, data_or_stop, download_csv, footer, name, PRIMARY, stocks, style)
 from utils.config import APP_NAME, APP_TAGLINE, GROUP_MEMBERS, GROUP_NAME, SCHOOL
 
 PERIODS = {"1 Month": 21, "3 Months": 63, "6 Months": 126, "1 Year": 252, "3 Years": 756, "5 Years": 1260}

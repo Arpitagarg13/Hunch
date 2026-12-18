@@ -16,16 +16,63 @@ from utils.data import load_data
 # ============================================================
 # ########## MAKE CHANGES HERE: COLOURS ##########
 # ============================================================
-PRIMARY = "#1F4E8C"          # deep blue (brand)
-PRIMARY_LIGHT = "#2F6DB5"
-BEIGE = "#FAF6EE"            # page background
-CARD = "#FFFDF8"             # card background
-TEXT = "#1D2733"
+# Colour themes users can pick in the sidebar. Each has a light version; dark mode
+# (from the device setting or the ⋮ menu) keeps the accent and switches to dark surfaces.
+THEMES = {
+    "Hunch Classic": dict(primary="#1F4E8C", primary2="#2F6DB5", primary_dark="#7FB2F0", hero1="#163A6B",
+                          bg="#FAF6EE", card="#FFFDF8", side="#F3ECDD", border="#ECE3D0", chip="#E3ECF8"),
+    "Clean White": dict(primary="#1F4E8C", primary2="#2F6DB5", primary_dark="#7FB2F0", hero1="#163A6B",
+                        bg="#FFFFFF", card="#F7F9FC", side="#F1F4F9", border="#E3E8EF", chip="#E3ECF8"),
+    "NMIMS Red": dict(primary="#A4161A", primary2="#D62828", primary_dark="#F28B82", hero1="#6B0F12",
+                      bg="#FFFBF7", card="#FFFFFF", side="#F7ECE6", border="#EEDFD6", chip="#F8E1E1"),
+    "Forest Green": dict(primary="#1E5631", primary2="#2E8B57", primary_dark="#7CCB98", hero1="#123B22",
+                         bg="#F7FAF5", card="#FFFFFF", side="#EAF1E6", border="#DCE6D6", chip="#E1F0E4"),
+}
+DARK = dict(bg="#0E1621", card="#162130", side="#111B27", border="#26354A", text="#E6EAF0", muted="#A3AFBF",
+            ink="#E6EAF0", grid="rgba(255,255,255,0.10)")
+LIGHT = dict(text="#1D2733", muted="#4a5563", ink="#191919", grid="rgba(128,128,128,0.15)")
+
+# CSS-variable names: HTML snippets use these so they follow the active theme
+PRIMARY = "var(--ss-primary)"
 NEUTRAL = "#8a8a8a"
 GOOD, BAD = "#008a17", "#ec4647"
 # Validated categorical palette (8 slots, fixed order)
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 FONT = "Inter, 'Segoe UI', sans-serif"
+
+
+def is_dark() -> bool:
+    try:
+        return st.context.theme.type == "dark"
+    except Exception:
+        return False
+
+
+def T() -> dict:
+    """Resolved colours of the active theme (for Plotly and anything that can't use CSS variables)."""
+    base = dict(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"]))
+    if is_dark():
+        base.update(DARK)
+        base["primary"] = base["primary_dark"]
+        base["chip"] = "#1F3550"
+    else:
+        base.update(LIGHT)
+    return base
+
+
+def _hue_shift(target_hex: str, base_hex: str = "#2F6DB5") -> float:
+    """Degrees to rotate the built-in blue widget accent so it matches the theme colour."""
+    import colorsys
+    def hue(h):
+        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        return colorsys.rgb_to_hls(r, g, b)[0] * 360
+    d = hue(target_hex) - hue(base_hex)
+    return (d + 180) % 360 - 180
+
+
+def ink() -> str:
+    """Colour for benchmark / reference lines (black in light mode, off-white in dark mode)."""
+    return T()["ink"]
 # ============================================================
 # ########## END CUSTOMIZATION ZONE ##########
 # ============================================================
@@ -177,34 +224,43 @@ def rf_input(key: str):
 # Look & feel
 # ----------------------------------------------------------------------------
 def inject_css():
+    t = T()
     st.markdown(f"""
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap');
-      .stApp {{ background-color: {BEIGE}; }}
+      :root {{ --ss-primary: {t['primary']}; --ss-primary2: {t['primary2']}; --ss-bg: {t['bg']}; --ss-card: {t['card']};
+               --ss-side: {t['side']}; --ss-border: {t['border']}; --ss-text: {t['text']}; --ss-muted: {t['muted']};
+               --ss-chip: {t['chip']}; --ss-hero1: {t['hero1']}; }}
+      .stApp {{ background-color: var(--ss-bg); }}
       html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label {{ font-family: 'Inter', 'Segoe UI', sans-serif; }}
       h1, h2, h3, h4 {{ font-family: 'Poppins', 'Inter', sans-serif !important; }}
       [data-testid="stHeader"] {{ background: transparent; }}
       [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"] {{ display: none; }}
-      h1, h2, h3 {{ color: {PRIMARY}; letter-spacing: -0.01em; }}
-      [data-testid="stSidebar"] {{ background: #F3ECDD; border-right: 1px solid #E6DCC7; }}
-      [data-testid="stMetric"] {{ background: {CARD}; border: 1px solid #ECE3D0; border-radius: 12px;
-                                  padding: 12px 14px; box-shadow: 0 1px 2px rgba(31,78,140,0.06); }}
-      [data-testid="stMetricLabel"] p {{ font-weight: 600; color: #4a5563; }}
+      h1, h2, h3 {{ color: var(--ss-primary) !important; letter-spacing: -0.01em; }}
+      [data-testid="stSidebar"] {{ background: var(--ss-side); border-right: 1px solid var(--ss-border); }}
+      [data-testid="stMetric"] {{ background: var(--ss-card); border: 1px solid var(--ss-border); border-radius: 12px;
+                                  padding: 12px 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }}
+      [data-testid="stMetricLabel"] p {{ font-weight: 600; color: var(--ss-muted); }}
       [data-testid="stMetricValue"] {{ font-size: 1.45rem; font-weight: 650; }}
       [data-testid="stMetricValue"] > div {{ overflow: visible; text-overflow: clip; white-space: normal; }}
-      [data-testid="stExpander"] {{ background: {CARD}; border-radius: 10px; }}
-      .ss-card {{ background: {CARD}; border: 1px solid #ECE3D0; border-radius: 14px; padding: 18px 20px;
-                  box-shadow: 0 1px 3px rgba(31,78,140,0.06); height: 100%; }}
-      .ss-card h4 {{ margin: 0 0 6px 0; color: {PRIMARY}; font-size: 1.05rem; }}
+      [data-testid="stExpander"] {{ background: var(--ss-card); border-radius: 10px; }}
+      .ss-card {{ background: var(--ss-card); border: 1px solid var(--ss-border); border-radius: 14px; padding: 18px 20px;
+                  box-shadow: 0 1px 3px rgba(0,0,0,0.06); height: 100%; color: var(--ss-text); }}
+      .ss-card h4 {{ margin: 0 0 6px 0; color: var(--ss-primary); font-size: 1.05rem; }}
+      .ss-muted {{ color: var(--ss-muted); }}
       .ss-pill {{ display:inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem;
-                  background: #E3ECF8; color: {PRIMARY}; margin-right: 6px; }}
+                  background: var(--ss-chip); color: var(--ss-primary); margin-right: 6px; }}
       .ss-hero {{ padding: 1.6rem 1.8rem; border-radius: 16px; color: white;
-                  background: linear-gradient(120deg, #163A6B 0%, {PRIMARY_LIGHT} 100%); }}
-      #MainMenu, footer {{ visibility: hidden; }}
+                  background: linear-gradient(120deg, var(--ss-hero1) 0%, var(--ss-primary2) 100%); }}
       [data-testid="stHeaderActionElements"], .stMarkdown a.anchor-link, h1 a[href^="#"], h2 a[href^="#"],
       h3 a[href^="#"], h4 a[href^="#"] {{ display: none !important; }}
-      [data-testid="stPageLink"] a {{ background: #E3ECF8; border-radius: 10px; padding: 6px 12px;
-                                       font-weight: 600; }}
+      [data-testid="stPageLink"] a {{ background: var(--ss-chip); border-radius: 10px; padding: 6px 12px; font-weight: 600; }}
+      footer {{ visibility: hidden; }}
+      /* recolour Streamlit's built-in blue widget accents to the theme colour (greys and text unaffected) */
+      [data-testid="stMultiSelectTagsContainer"] span[role="group"] > span {{ background-color: #2F6DB5 !important; color: #fff !important; }}
+      [data-testid="stSlider"], [data-testid="stRadio"], [data-testid="stCheckbox"], [data-testid="stToggle"],
+      [data-testid="stMultiSelectTagsContainer"] {{ filter: hue-rotate({_hue_shift(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"])["primary2"]):.0f}deg); }}
+      a {{ color: var(--ss-primary2); }}
     </style>
     """, unsafe_allow_html=True)
 
@@ -212,21 +268,24 @@ def inject_css():
 def header(title: str, subtitle: str = ""):
     st.title(title)
     if subtitle:
-        st.markdown(f"<div style='color:#4a5563;font-size:1.05rem;margin-top:-6px'>{subtitle}</div>",
+        st.markdown(f"<div class='ss-muted' style='font-size:1.05rem;margin-top:-6px'>{subtitle}</div>",
                     unsafe_allow_html=True)
         st.write("")
 
 
 def style(fig: go.Figure, height: int = 420, y_title: str | None = None, x_title: str | None = None):
+    t = T()
     fig.update_layout(
         height=height, margin=dict(l=10, r=10, t=50, b=10),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="top", y=-0.22 if x_title else -0.1, x=0),
-        template="plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor=CARD,
-        font=dict(family=FONT, color=TEXT), title_font=dict(color=PRIMARY, size=16),
+        template="plotly_dark" if is_dark() else "plotly_white", paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor=t["card"], font=dict(family=FONT, color=t["text"]),
+        title_font=dict(color=t["primary"], size=16),
+        hoverlabel=dict(bgcolor=t["card"], font_color=t["text"]),
     )
-    fig.update_xaxes(showgrid=False, title=x_title)
-    fig.update_yaxes(gridcolor="rgba(128,128,128,0.15)", title=y_title)
+    fig.update_xaxes(showgrid=False, title=x_title, linecolor=t["border"])
+    fig.update_yaxes(gridcolor=t["grid"], title=y_title, zerolinecolor=t["grid"])
     return fig
 
 

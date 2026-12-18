@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from modules.common import (PRIMARY, color, data_or_stop, download_csv, footer, header, name,
+from modules.common import (color, data_or_stop, download_csv, footer, header, ink, is_dark, name, PRIMARY,
                             show_technical, stocks, style)
 from utils import company as co
 
@@ -118,10 +118,10 @@ def render():
     p = px if n is None else px.iloc[-(n + 1):]
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.75, 0.25], vertical_spacing=0.04)
     fig.add_trace(go.Scatter(x=p.index, y=p, mode="lines", name="Price", line=dict(color=color(t), width=2.2),
-                             fill="tozeroy", fillcolor="rgba(37,125,224,0.08)", hovertemplate="₹%{y:,.2f}"), 1, 1)
+                             fill="tozeroy", fillcolor="rgba(37,125,224,0.12)", hovertemplate="₹%{y:,.2f}"), 1, 1)
     if len(p) > 50:
         fig.add_trace(go.Scatter(x=p.index, y=px.rolling(50).mean().reindex(p.index), mode="lines",
-                                 name="50-day average", line=dict(color="#191919", width=1.3, dash="dot")), 1, 1)
+                                 name="50-day average", line=dict(color=ink(), width=1.3, dash="dot")), 1, 1)
     if vol is not None:
         fig.add_trace(go.Bar(x=p.index, y=vol.reindex(p.index), name="Volume", marker_color="#9db8d9"), 2, 1)
     fig.update_yaxes(range=[p.min() * 0.95, p.max() * 1.03], row=1, col=1)
@@ -153,7 +153,7 @@ def render():
         peers = fund[fund["Fiscal Year"] == latest_fy][["Ticker", "Bank", m]].dropna().sort_values(m)
         if len(peers) > 1:
             fig = go.Figure(go.Bar(x=peers[m], y=peers["Bank"], orientation="h",
-                                   marker_color=[color(t) if x == t else "#C9D6E8" for x in peers["Ticker"]],
+                                   marker_color=[color(t) if x == t else ("#3A4B63" if is_dark() else "#C9D6E8") for x in peers["Ticker"]],
                                    text=peers[m].round(2), textposition="outside"))
             lo, hi = min(0, peers[m].min()), peers[m].max()
             fig.update_xaxes(range=[lo * 1.25, hi * 1.25 if hi > 0 else 1])
@@ -196,7 +196,7 @@ def render():
     if news:
         for item in news:
             meta = " · ".join(x for x in [item["publisher"], item["date"]] if x)
-            st.markdown(f"**[{item['title']}]({item['url']})**  \n<span style='color:#6b7280;font-size:.85rem'>{meta}</span>",
+            st.markdown(f"**[{item['title']}]({item['url']})**  \n<span style='color:var(--ss-muted);font-size:.85rem'>{meta}</span>",
                         unsafe_allow_html=True)
     else:
         st.write("Live headlines are not available right now.")
