@@ -13,13 +13,13 @@ COURSE = "Financial Analytics — MBA, Trimester V"
 GROUP_NAME = "Group 10"
 MENTOR = "Dr. Neha Chhabra Roy"
 GROUP_MEMBERS = [            # (roll no., name, NMIMS email)
+    ("G012", "Arpita Garg", "arpita.garg787@nmims.in"),
     ("G002", "Aarushi Chand", "aarushi.chand170@nmims.in"),
     ("G038", "Preethi Jain", "preethi.jain832@nmims.in"),
-    ("G012", "Arpita Garg", "arpita.garg787@nmims.in"),
     ("G054", "Sunayana K", "SUNAYANA.K008@nmims.in"),
     ("G021", "Gayathri Prakash", "gayathri.prakash041@nmims.in"),
 ]
-GITHUB_URL = "https://github.com/Arpitagarg13/Hunch"   # <-- paste your repo link
+GITHUB_URL = "https://github.com/<your-username>/<your-repo>"   # <-- paste your repo link
 
 # ----------------------------------------------------------------------------
 # STOCKS  (Yahoo Finance NSE tickers)
