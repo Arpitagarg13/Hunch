@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#1F4E8C"
+backgroundColor = "#FAF6EE"
+secondaryBackgroundColor = "#F3ECDD"
+textColor = "#1D2733"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Poppins:https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap"
+borderColor = "#E6DCC7"
+baseRadius = "medium"
+
+[client]
+toolbarMode = "viewer"
+showErrorDetails = "none"
