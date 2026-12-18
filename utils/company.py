@@ -87,26 +87,50 @@ def news_search_links(company: str, ticker: str) -> dict:
     return links
 
 
-FIN_ROWS = {"Total Revenue": "Revenue", "Operating Income": "Operating profit", "Net Income": "Net profit",
-            "Diluted EPS": "EPS (₹)"}
+def _row(df, *names):
+    for n in names:
+        if df is not None and n in df.index:
+            return df.loc[n]
+    return None
 
 
-def fetch_financials(ticker: str):
-    """Last ~4 years of annual income-statement items (₹ crore; EPS in ₹). None if unavailable."""
+def fetch_track_record(ticker: str):
+    """
+    Annual track record for ANY company from Yahoo Finance statements (usually the last 4–5 years):
+    revenue, net profit (₹ crore), net margin, ROE, ROA, debt/equity and EPS. None if unavailable.
+    """
     try:
         import pandas as pd
         import yfinance as yf
-        inc = yf.Ticker(ticker).income_stmt
+        tk = yf.Ticker(ticker)
+        inc, bal = tk.income_stmt, tk.balance_sheet
         if inc is None or inc.empty:
             return None
-        rows = {lab: inc.loc[k] for k, lab in FIN_ROWS.items() if k in inc.index}
-        if not rows:
-            return None
-        df = pd.DataFrame(rows)
-        df.index = [f"FY{str(pd.Timestamp(d).year)[-2:]}" for d in df.index]
-        for c in df.columns:
-            if c != "EPS (₹)":
-                df[c] = df[c] / 1e7
-        return df.iloc[::-1].dropna(how="all")
+        rev = _row(inc, "Total Revenue", "Operating Revenue")
+        ni = _row(inc, "Net Income", "Net Income Common Stockholders")
+        eps = _row(inc, "Diluted EPS", "Basic EPS")
+        eq = _row(bal, "Stockholders Equity", "Common Stock Equity", "Total Equity Gross Minority Interest")
+        ta = _row(bal, "Total Assets")
+        debt = _row(bal, "Total Debt")
+        out = pd.DataFrame(index=inc.columns)
+        if rev is not None:
+            out["Revenue (₹ Cr)"] = rev / 1e7
+        if ni is not None:
+            out["Net Profit (₹ Cr)"] = ni / 1e7
+        if rev is not None and ni is not None:
+            out["Net Margin (%)"] = ni / rev * 100
+        if ni is not None and eq is not None:
+            out["ROE (%)"] = ni / eq.reindex(inc.columns) * 100
+        if ni is not None and ta is not None:
+            out["ROA (%)"] = ni / ta.reindex(inc.columns) * 100
+        if debt is not None and eq is not None:
+            out["Debt / Equity (x)"] = debt.reindex(inc.columns) / eq.reindex(inc.columns)
+        if eps is not None:
+            out["EPS (₹)"] = eps
+        out = out.apply(pd.to_numeric, errors="coerce")
+        out.index = [f"FY{str(pd.Timestamp(d).year)[-2:]}" for d in out.index]
+        out = out.iloc[::-1].dropna(how="all")
+        out = out.loc[:, out.notna().any()]
+        return out if not out.empty else None
     except Exception:
         return None

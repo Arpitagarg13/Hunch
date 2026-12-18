@@ -19,7 +19,7 @@ GROUP_MEMBERS = [            # (roll no., name, NMIMS email)
     ("G054", "Sunayana K", "SUNAYANA.K008@nmims.in"),
     ("G021", "Gayathri Prakash", "gayathri.prakash041@nmims.in"),
 ]
-GITHUB_URL = "https://github.com/Arpitagarg13/Hunch"   # <-- paste your repo link
+GITHUB_URL = "https://github.com/<your-username>/<your-repo>"   # <-- paste your repo link
 
 # ----------------------------------------------------------------------------
 # STOCKS  (Yahoo Finance NSE tickers)
@@ -43,6 +43,9 @@ STOCK_UNIVERSE = {
     "PNB.NS": "Punjab National Bank",
     "FEDERALBNK.NS": "Federal Bank",
     "IDFCFIRSTB.NS": "IDFC First Bank",
+    "RBLBANK.NS": "RBL Bank",
+    "YESBANK.NS": "Yes Bank",
+    "CUB.NS": "City Union Bank",
     "AUBANK.NS": "AU Small Finance Bank",
     "BAJFINANCE.NS": "Bajaj Finance",
     "RELIANCE.NS": "Reliance Industries",
@@ -70,6 +73,8 @@ MAX_STOCKS = 8                    # 8 distinct chart colours; keeps the app fast
 PRESETS = {
     "Our project: 4 banks": list(DEFAULT_STOCKS),
     "Large private banks": ["HDFCBANK.NS", "ICICIBANK.NS", "KOTAKBANK.NS", "AXISBANK.NS"],
+    "Mid-size private banks": ["BANDHANBNK.NS", "FEDERALBNK.NS", "IDFCFIRSTB.NS", "RBLBANK.NS", "YESBANK.NS",
+                               "CUB.NS", "INDUSINDBK.NS"],
     "Public sector banks": ["SBIN.NS", "BANKBARODA.NS", "PNB.NS"],
     "IT services": ["TCS.NS", "INFY.NS", "HCLTECH.NS", "WIPRO.NS"],
     "FMCG": ["ITC.NS", "HINDUNILVR.NS", "DABUR.NS"],
