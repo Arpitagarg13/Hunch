@@ -9,7 +9,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.config import (APP_NAME, DEFAULT_STOCKS, GROUP_NAME, MAX_STOCKS, MENTOR, PRESETS, RISK_FREE,
+from utils.config import (APP_NAME, DEFAULT_STOCKS, GROUP_MEMBERS, GROUP_NAME, MAX_STOCKS, PRESETS, RISK_FREE,
                           SCHOOL, STOCK_UNIVERSE, WINDOWS)
 from utils.data import load_data
 
@@ -254,5 +254,6 @@ def fmt_table(df: pd.DataFrame, digits: int = 2):
 
 def footer():
     st.divider()
-    st.caption(f"{APP_NAME} · {GROUP_NAME} · Mentor: {MENTOR} · {SCHOOL}. "
+    team = ", ".join(nm for _, nm, _ in GROUP_MEMBERS)
+    st.caption(f"{APP_NAME} — built by {team} ({GROUP_NAME}, {SCHOOL}). "
                "For educational purposes only — not investment advice.")

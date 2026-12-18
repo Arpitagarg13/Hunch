@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from modules.common import (PRIMARY, color, data_or_stop, download_csv, footer, name, stocks, style)
-from utils.config import APP_NAME, APP_TAGLINE, GROUP_NAME, SCHOOL
+from utils.config import APP_NAME, APP_TAGLINE, GROUP_MEMBERS, GROUP_NAME, SCHOOL
 
 PERIODS = {"1 Month": 21, "3 Months": 63, "6 Months": 126, "1 Year": 252, "3 Years": 756, "5 Years": 1260}
 
@@ -21,10 +21,11 @@ def _ret(s: pd.Series, n: int):
 def render():
     st.markdown(f"""
     <div class="ss-hero">
-      <div style="font-size:.8rem;letter-spacing:.1em;opacity:.85">{GROUP_NAME.upper()} · {SCHOOL.upper()}</div>
+      <div style="font-size:.8rem;letter-spacing:.1em;opacity:.85">BY {" · ".join(nm.upper() for _, nm, _ in GROUP_MEMBERS)}</div>
       <div style="font-size:2.3rem;font-weight:700;margin:.15rem 0">{APP_NAME}</div>
       <div style="font-size:1.1rem;opacity:.95">{APP_TAGLINE}. Research companies, compare risk,
       build a portfolio and see what the data says, all in one place.</div>
+      <div style="font-size:.85rem;opacity:.8;margin-top:.5rem">{GROUP_NAME} · {SCHOOL}</div>
     </div>""", unsafe_allow_html=True)
     st.write("")
 
