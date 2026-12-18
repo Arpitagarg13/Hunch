@@ -11,7 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from modules.common import (color, data_or_stop, get_data, download_csv, footer, header, ink, is_dark, name, PRIMARY,
+from modules.common import (_clean_ticker, color, data_or_stop, get_data, download_csv, footer, header, ink, is_dark, name, PRIMARY,
                             show_technical, stocks, style)
 from utils import company as co
 
@@ -78,6 +78,8 @@ def render():
     offline = st.session_state.get("offline_mode", False)
     # Arriving from a clicked name (Home or Market Indices): preselect that company, even if it isn't in the list
     goto = st.session_state.pop("goto_company", None)
+    if not goto and "co_ticker" not in st.session_state and st.query_params.get("co"):
+        goto = _clean_ticker(st.query_params.get("co"))          # reload: reopen the last company viewed
     if goto:
         if goto not in S:
             st.session_state["co_extra"] = goto
@@ -87,6 +89,8 @@ def render():
     if st.session_state.get("co_ticker") not in options:
         st.session_state.pop("co_ticker", None)
     t = st.selectbox("Choose a company", options, format_func=name, key="co_ticker")
+    if st.query_params.get("co") != t.replace(".NS", ""):
+        st.query_params["co"] = t.replace(".NS", "")
     if t not in close or close[t].dropna().size < 2:
         try:
             c2, v2, _, miss = get_data((t,), prefer_live=not offline)

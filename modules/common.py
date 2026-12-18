@@ -159,11 +159,36 @@ def _preset_cb():
         st.session_state["stock_multiselect"] = list(PRESETS[choice])
 
 
+def _stocks_from_url() -> list:
+    """Stocks saved in the page address (?stocks=DLF,LODHA,...), so a reload keeps the last pick."""
+    raw = st.query_params.get("stocks", "")
+    picks = []
+    for sym in raw.split(","):
+        t = _clean_ticker(sym)
+        if t and t not in picks:
+            picks.append(t)
+    picks = picks[:MAX_STOCKS]
+    for t in picks:
+        if t not in STOCK_UNIVERSE:
+            st.session_state.setdefault("custom_names", {})[t] = t.replace(".NS", "").replace(".BO", "")
+    return picks if len(picks) >= 2 else []
+
+
+def _stocks_to_url(chosen: list):
+    """Keep the address bar in step with the current pick (plain address for the default banks)."""
+    value = ",".join(t.replace(".NS", "") for t in chosen)
+    if list(chosen) == list(DEFAULT_STOCKS):
+        if "stocks" in st.query_params:
+            del st.query_params["stocks"]
+    elif st.query_params.get("stocks") != value:
+        st.query_params["stocks"] = value
+
+
 def stock_picker():
     """Sidebar widget to choose which stocks the whole app analyses."""
     st.sidebar.markdown("#### 📌 Your stocks")
     if "stock_multiselect" not in st.session_state:
-        st.session_state["stock_multiselect"] = list(DEFAULT_STOCKS)
+        st.session_state["stock_multiselect"] = _stocks_from_url() or list(DEFAULT_STOCKS)
     st.sidebar.selectbox("Quick pick a basket", ["—"] + list(PRESETS), key="preset_pick", on_change=_preset_cb)
     current = st.session_state["stock_multiselect"]
     options = list(dict.fromkeys(list(STOCK_UNIVERSE) + current))
@@ -182,6 +207,7 @@ def stock_picker():
         st.sidebar.warning("Pick at least 2 stocks — showing the default banks for now.")
         chosen = list(DEFAULT_STOCKS)
     st.session_state["selected_stocks"] = list(chosen)
+    _stocks_to_url(chosen)
     st.sidebar.button("↺ Reset to default", key="reset_stocks", on_click=_reset_cb)
 
 
