@@ -149,7 +149,6 @@ STOCK_UNIVERSE.update({k: v for k, v in BASKET_NAMES.items() if k not in STOCK_U
 
 _B = lambda *s: [f"{x}.NS" for x in s]
 PRESETS = {
-    "⭐ Our project: 4 banks": list(DEFAULT_STOCKS),
     # 🏦 Banks & finance
     "🏦 Banks · Large private": _B("HDFCBANK", "ICICIBANK", "KOTAKBANK", "AXISBANK", "INDUSINDBK"),
     "🏦 Banks · Mid-size private": _B("BANDHANBNK", "FEDERALBNK", "IDFCFIRSTB", "RBLBANK", "YESBANK", "CUB"),
