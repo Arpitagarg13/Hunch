@@ -1,0 +1,178 @@
+"""
+Short-run and long-run dependency of bank stock prices on economic factors:
+ARDL with error-correction (bounds test), estimated separately on
+1-year and 5-year data, plus the Koyck distributed-lag model and Granger causality.
+"""
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, name, show_technical,
+                            stocks, style, technical)
+from utils.config import FACTORS
+from utils.data import aligned_factors, simple_returns, slice_window
+from utils import ardl_engine as ae
+
+
+@st.cache_data(show_spinner="Estimating ARDL models (lag selection by AIC)…")
+def run_ardl(data: pd.DataFrame, bank: str, factors: tuple, years: int, maxlag: int, maxorder: int):
+    d = np.log(slice_window(data, years))
+    ardl_res, uecm_res = ae.fit_ardl(d[bank], d[list(factors)], maxlag, maxorder)
+    s = ae.summarise_ardl(ardl_res, uecm_res, name(bank))
+    s["ardl_summary"] = str(ardl_res.summary())
+    s["uecm_summary"] = str(uecm_res.summary())
+    s["n"] = int(ardl_res.nobs)
+    return s
+
+
+def render():
+    header("🌐 Macro Impact",
+           "How does a company's share price react to the market, the rupee, oil prices and investor fear? "
+           "Measured with an ARDL (Autoregressive Distributed Lag) model on **1-year** and **5-year** data.")
+    close, _ = data_or_stop()
+    S = stocks()
+    data = aligned_factors(close, S)
+
+    # ============================================================
+    # ########## MAKE CHANGES HERE: ARDL SETTINGS ##########
+    # ============================================================
+    c1, c2, c3, c4 = st.columns([1.3, 2.5, 0.8, 0.8])
+    bank = c1.selectbox("Company", list(S), format_func=name, key="ardl_bank")
+    default_f = ["^NSEI", "INR=X", "BZ=F", "^INDIAVIX"]
+    factors = c2.multiselect("Explanatory factors", list(FACTORS), default=default_f,
+                             format_func=lambda f: FACTORS[f], key="ardl_f")
+    maxlag = c3.number_input("Max lag of price", 1, 10, 4, key="ardl_p")
+    maxorder = c4.number_input("Max lag of factors", 1, 6, 3, key="ardl_q")
+    # ============================================================
+    # ########## END CUSTOMIZATION ZONE ##########
+    # ============================================================
+    if not factors:
+        st.warning("Select at least one factor.")
+        st.stop()
+    st.caption("Nifty Bank is left out by default: large banks are part of that index, so using it would "
+               "partly explain a stock with itself.")
+
+    if show_technical():
+      with technical("🔬 Model specification"):
+        st.latex(r"\ln P_t = c + \sum_{i=1}^{p}\phi_i \ln P_{t-i} + \sum_{k}\sum_{j=0}^{q_k}\beta_{kj}\ln X_{k,t-j} + \varepsilon_t")
+        st.latex(r"\Delta\ln P_t = c + \alpha\,(\ln P_{t-1} - \theta' \ln X_{t-1}) + \sum \gamma_i \Delta\ln P_{t-i} + \sum \delta_{kj}\Delta\ln X_{k,t-j} + \varepsilon_t")
+        st.markdown("- **δ** (short-run): immediate elasticity of the bank price to a factor change.\n"
+                    "- **θ** (long-run): equilibrium elasticity.\n"
+                    "- **α** (speed of adjustment): must be negative and significant; "
+                    "share of a deviation from equilibrium corrected each day.\n"
+                    "- **Bounds test** (Pesaran–Shin–Smith, case 3): F above the I(1) bound ⇒ cointegration.")
+
+    # --- Unit roots (technical) ---
+    adf = ae.adf_table(np.log(slice_window(data, 5)[[bank, *factors]]))
+    adf.index = [name(i) if i in S else FACTORS[i] for i in adf.index]
+    if (adf["Order of integration"] == "I(2)?").any():
+        st.warning("A series looks I(2) — ARDL bounds testing is not valid for it; drop that factor.")
+    if show_technical():
+        with technical("🔬 Stationarity check (ADF unit-root tests)"):
+            st.dataframe(adf.style.format({c: "{:.3f}" for c in adf.columns if c != "Order of integration"}),
+                         width="stretch")
+            st.caption("ARDL bounds testing needs every series to be I(0) or I(1), never I(2).")
+
+    # --- 1Y vs 5Y ---
+    st.subheader("Results: last 1 year vs last 5 years")
+    res = {lab: run_ardl(data, bank, tuple(factors), yrs, int(maxlag), int(maxorder))
+           for lab, yrs in [("1 Year", 1), ("5 Years", 5)]}
+
+    # ---------- Plain-language sensitivity ----------
+    rows = []
+    for lab, r in res.items():
+        sr_ = r["short_run"]
+        for f in factors:
+            key = f"D.{f}.L0"
+            if key in sr_.index:
+                rows.append({"Window": lab, "Factor": FACTORS[f], "Effect of a 1% move (%)": sr_.loc[key, "Coefficient"],
+                             "p-value": sr_.loc[key, "p-value"]})
+    sens = pd.DataFrame(rows)
+    if not sens.empty:
+        fig = go.Figure()
+        for lab, colr in zip(["1 Year", "5 Years"], ["#9ec5f0", BANK_COLORS[bank]]):
+            d_ = sens[sens["Window"] == lab]
+            fig.add_trace(go.Bar(x=d_["Factor"], y=d_["Effect of a 1% move (%)"], name=lab, marker_color=colr,
+                                 text=["✓" if p < 0.05 else "" for p in d_["p-value"]], textposition="outside",
+                                 hovertemplate="%{x}: %{y:.3f}%<extra>" + lab + "</extra>"))
+        fig.update_layout(title=f"Same-day reaction of {name(bank)} to a 1% move in each factor (✓ = statistically significant)",
+                          barmode="group", bargap=0.3, hovermode="closest")
+        fig.add_hline(y=0, line=dict(color="#9aa3ad", width=1))
+        st.plotly_chart(style(fig, 400, "% change in share price"), width="stretch")
+        five = sens[(sens["Window"] == "5 Years") & (sens["p-value"] < 0.05)]
+        if not five.empty:
+            lines = [f"- When **{r['Factor']}** moves 1%, {name(bank)} typically moves **{r['Effect of a 1% move (%)']:+.2f}%** the same day."
+                     for _, r in five.iterrows()]
+            st.markdown("**In plain words (5-year data):**\n" + "\n".join(lines))
+        download_csv(sens.set_index(["Window", "Factor"]), f"macro_sensitivity_{name(bank).replace(' ', '_')}.csv")
+
+    r5 = res["5 Years"]
+    lr_note = ("a stable long-run link with these factors" if "Cointegrated" in r5["verdict"] else
+               "no stable long-run link with these factors — over time the price is driven more by the company itself"
+               if "No long-run" in r5["verdict"] else "only weak evidence of a long-run link with these factors")
+    st.info(f"**Long run:** on 5-year data {name(bank)} shows {lr_note}. "
+            f"When the price drifts away from what the factors imply, about {abs(r5['ect']) * 100:.1f}% of the gap "
+            f"closes each day.")
+
+    summary = pd.DataFrame({
+        lab: {"Observations": s["n"], "ARDL order (p, q…)": str(s["order"]), "AIC": round(s["aic"], 1),
+              "Speed of adjustment α": round(s["ect"], 4), "α p-value": round(s["ect_p"], 4),
+              "Half-life of deviation (days)": round(s["half_life"], 1) if np.isfinite(s["half_life"]) else "–",
+              "Bounds F-stat": round(s["bounds_F"], 2),
+              "5% critical I(0) / I(1)": f"{s['bounds_I0']:.2f} / {s['bounds_I1']:.2f}",
+              "Conclusion": s["verdict"]}
+        for lab, s in res.items()}).astype(str)
+    download_csv(summary, f"ardl_summary_{name(bank).replace(' ', '_')}.csv", "⬇️ Download ARDL summary (CSV)")
+
+    if show_technical():
+        with technical("🔬 ARDL bounds test, long-run and short-run coefficients"):
+            st.dataframe(summary, width="stretch")
+            c1, c2 = st.columns(2)
+            lr = pd.DataFrame({lab: s["long_run"] for lab, s in res.items()})
+            lr.index = [FACTORS.get(i, i) for i in lr.index]
+            fig = go.Figure()
+            for lab, colr in zip(lr.columns, ["#9ec5f0", BANK_COLORS[bank]]):
+                fig.add_trace(go.Bar(x=lr.index, y=lr[lab], name=lab, marker_color=colr))
+            fig.update_layout(title="Long-run elasticities θ", barmode="group", bargap=0.3)
+            c1.plotly_chart(style(fig, 360, "Elasticity"), width="stretch")
+            sr = pd.concat({lab: s["short_run"] for lab, s in res.items()}, axis=1)
+            sr.index = [i.replace("D.", "Δ ") for i in sr.index]
+            for f, lab in FACTORS.items():
+                sr.index = [i.replace(f, lab) for i in sr.index]
+            c2.markdown("**Short-run coefficients δ (Δ log factor)**")
+            c2.dataframe(sr.style.format(precision=4), width="stretch")
+            for lab, s in res.items():
+                st.markdown(f"**Full regression output — {lab}**")
+                st.text(s["ardl_summary"])
+                st.text(s["uecm_summary"])
+
+    # --- Koyck ---
+    st.subheader("How long does a market move take to fully show up in the price? (Koyck model)")
+    kc1, kc2 = st.columns([1, 3])
+    kx = kc1.selectbox("Factor", list(FACTORS), format_func=lambda f: FACTORS[f],
+                       index=list(FACTORS).index("^NSEBANK"), key="koyck_x")
+    kwin = kc1.radio("Window", ["1 Year", "5 Years"], index=1, key="koyck_win")
+    d = np.log(slice_window(data, 1 if kwin == "1 Year" else 5))
+    k = ae.koyck(d[bank], d[kx])
+    kc1.metric("λ (decay)", f"{k['lambda']:.4f}")
+    kc1.metric("Mean lag", f"{k['mean_lag']:.1f} days" if np.isfinite(k["mean_lag"]) else "–")
+    kc1.metric("Median lag", f"{k['median_lag']:.1f} days" if np.isfinite(k["median_lag"]) else "–")
+    kc1.metric("Long-run multiplier", f"{k['long_run_multiplier']:.3f}")
+    fig = go.Figure(go.Bar(x=[f"t-{i}" for i in range(len(k["weights"]))], y=k["weights"],
+                           marker_color=BANK_COLORS[bank]))
+    fig.update_layout(title=f"Geometrically declining lag weights β₀·λᵏ  (β₀ = {k['b0']:.3f}, R² = {k['r2']:.3f}, DW = {k['dw']:.2f})")
+    kc2.plotly_chart(style(fig, 360, "Weight"), width="stretch")
+    kc2.caption("Koyck: yₜ = a(1−λ) + β₀xₜ + λyₜ₋₁. Mean lag = λ/(1−λ); median lag = −ln2/lnλ. "
+                "A λ near 1 means past values of X keep influencing the price for a long time. "
+                "Note: DW is biased towards 2 when a lagged dependent variable is included.")
+
+    # --- Granger ---
+    st.subheader("Which factors help predict the next day's move? (Granger causality)")
+    rets = simple_returns(slice_window(data, 5))
+    gt = ae.granger_table(rets[bank], rets[list(FACTORS)])
+    gt.index = [FACTORS[i] for i in gt.index]
+    st.dataframe(gt.style.format({"p-value": "{:.4f}"}), width="stretch")
+    download_csv(gt, f"granger_{name(bank).replace(' ', '_')}.csv")
+    st.caption("'Yes' means past moves in the factor help predict the stock's next move beyond its own past.")
+    footer()

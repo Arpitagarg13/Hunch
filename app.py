@@ -1,0 +1,71 @@
+import os
+
+import streamlit as st
+
+from modules import (about, algorithmic_trading, ardl, company, forecast, home, investor_advice,
+                     portfolio, risk_returns, stock_ml)
+from modules.common import inject_css, stock_picker
+from utils.config import APP_NAME, GROUP_NAME, SCHOOL
+
+
+# ============================================================
+# ########## MAKE CHANGES HERE: APPLICATION CONFIGURATION ##########
+# ============================================================
+
+st.set_page_config(
+    page_title=f"{APP_NAME} | Stock analysis made simple",
+    page_icon="📈",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# ============================================================
+# ########## END CUSTOMIZATION ZONE ##########
+# ============================================================
+
+inject_css()
+_assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+st.logo(os.path.join(_assets, "logo.svg"), size="large", icon_image=os.path.join(_assets, "icon.svg"))
+
+# ============================================================
+# ########## MAKE CHANGES HERE: PAGE NAVIGATION ##########
+# ============================================================
+
+pages = {
+    "Explore": [
+        st.Page(home.render, title="Home", icon="🏠", url_path="home", default=True),
+        st.Page(company.render, title="Company Profile", icon="🏢", url_path="company"),
+    ],
+    "Analyse": [
+        st.Page(risk_returns.render, title="Risk & Returns", icon="⚖️", url_path="risk"),
+        st.Page(portfolio.render, title="Portfolio Builder", icon="🥧", url_path="portfolio"),
+        st.Page(forecast.render, title="Forecasts", icon="🔮", url_path="forecasts"),
+        st.Page(ardl.render, title="Macro Impact", icon="🌐", url_path="macro"),
+    ],
+    "Act": [
+        st.Page(algorithmic_trading.render, title="Trading Signals", icon="🚦", url_path="signals"),
+        st.Page(stock_ml.render, title="ML Predictor", icon="🤖", url_path="ml"),
+        st.Page(investor_advice.render, title="Investor Advice", icon="💡", url_path="advice"),
+    ],
+    "About": [
+        st.Page(about.render, title="About Us", icon="👥", url_path="about"),
+    ],
+}
+
+# ============================================================
+# ########## END CUSTOMIZATION ZONE ##########
+# ============================================================
+
+nav = st.navigation(pages, position="sidebar", expanded=True)
+
+stock_picker()
+st.sidebar.divider()
+st.sidebar.toggle("Show technical details", key="show_technical",
+                  help="Reveal model diagnostics, regression output and full statistics (for analysts).")
+st.sidebar.toggle("Offline mode (use saved data)", key="offline_mode",
+                  help="Use the saved price snapshot instead of downloading live data.")
+if st.sidebar.button("🔄 Refresh market data"):
+    st.cache_data.clear()
+    st.rerun()
+
+nav.run()
