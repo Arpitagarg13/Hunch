@@ -19,7 +19,7 @@ GROUP_MEMBERS = [            # (roll no., name, NMIMS email)
     ("G054", "Sunayana K", "SUNAYANA.K008@nmims.in"),
     ("G021", "Gayathri Prakash", "gayathri.prakash041@nmims.in"),
 ]
-GITHUB_URL = "https://github.com/<your-username>/<your-repo>"   # <-- paste your repo link
+GITHUB_URL = "https://github.com/Arpitagarg13/Hunch"   # <-- paste your repo link
 
 # ----------------------------------------------------------------------------
 # STOCKS  (Yahoo Finance NSE tickers)
