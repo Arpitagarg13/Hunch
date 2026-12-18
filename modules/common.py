@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from utils.config import (APP_NAME, DEFAULT_STOCKS, GROUP_MEMBERS, GROUP_NAME, MAX_STOCKS, PRESETS, RISK_FREE,
-                          SCHOOL, STOCK_UNIVERSE, WINDOWS)
+                          SCHOOL, STOCK_UNIVERSE, WINDOWS, INDEX_NAMES)
 from utils.data import load_data
 
 # ============================================================
@@ -96,7 +96,24 @@ def stocks() -> dict:
 
 
 def name(ticker: str) -> str:
-    return stocks().get(ticker, STOCK_UNIVERSE.get(ticker, ticker))
+    return stocks().get(ticker, STOCK_UNIVERSE.get(ticker, INDEX_NAMES.get(
+        ticker, ticker.replace(".NS", "").replace(".BO", ""))))
+
+
+def go_company(ticker: str):
+    """Open Company Profile with this stock already selected."""
+    st.session_state["goto_company"] = ticker
+    pages = st.session_state.get("_pages", {})
+    if "company" in pages:
+        st.switch_page(pages["company"])
+
+
+def go_index(index_ticker: str):
+    """Open the Market Indices page on this index."""
+    st.session_state["goto_index"] = index_ticker
+    pages = st.session_state.get("_pages", {})
+    if "indices" in pages:
+        st.switch_page(pages["indices"])
 
 
 def color(ticker: str) -> str:
@@ -260,6 +277,14 @@ def inject_css():
       [data-testid="stMultiSelectTagsContainer"] span[role="group"] > span {{ background-color: #2F6DB5 !important; color: #fff !important; }}
       [data-testid="stSlider"], [data-testid="stRadio"], [data-testid="stCheckbox"], [data-testid="stToggle"],
       [data-testid="stMultiSelectTagsContainer"] {{ filter: hue-rotate({_hue_shift(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"])["primary2"]):.0f}deg); }}
+      /* clickable stock cards (Market snapshot, index lists) */
+      div[class*="st-key-snap_"] {{ background: var(--ss-card); border: 1px solid var(--ss-border); border-radius: 12px;
+                                    padding: 10px 14px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); gap: 0 !important; }}
+      div[class*="st-key-snap_"] [data-testid="stMetric"] {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
+      div[class*="st-key-snap_"] button {{ padding: 0 !important; min-height: 0 !important; justify-content: flex-start; }}
+      div[class*="st-key-snap_"] button p, div[class*="st-key-lnk_"] button p {{ font-weight: 600; color: var(--ss-primary2); text-align: left; }}
+      div[class*="st-key-snap_"] button:hover p, div[class*="st-key-lnk_"] button:hover p {{ text-decoration: underline; }}
+      div[class*="st-key-lnk_"] button {{ padding: 0 !important; min-height: 0 !important; }}
       a {{ color: var(--ss-primary2); }}
     </style>
     """, unsafe_allow_html=True)
@@ -273,10 +298,39 @@ def header(title: str, subtitle: str = ""):
         st.write("")
 
 
-def style(fig: go.Figure, height: int = 420, y_title: str | None = None, x_title: str | None = None):
+def _is_time_axis(fig: go.Figure) -> bool:
+    for tr in fig.data:
+        x = getattr(tr, "x", None)
+        if x is not None and len(x) > 1:
+            try:
+                return pd.api.types.is_datetime64_any_dtype(pd.Series(x[:5])) or isinstance(x[0], pd.Timestamp)
+            except Exception:
+                return False
+    return False
+
+
+def _span_days(fig: go.Figure) -> float:
+    lo, hi = None, None
+    for tr in fig.data:
+        x = getattr(tr, "x", None)
+        if x is None or len(x) < 2:
+            continue
+        xs = pd.to_datetime(pd.Series(x), errors="coerce").dropna()
+        if xs.empty:
+            continue
+        lo = xs.min() if lo is None else min(lo, xs.min())
+        hi = xs.max() if hi is None else max(hi, xs.max())
+    return (hi - lo).days if lo is not None else 0
+
+
+def style(fig: go.Figure, height: int = 420, y_title: str | None = None, x_title: str | None = None,
+          movable: bool = True):
+    """House style for every chart. Time charts become movable: drag to pan, range buttons, a slider."""
     t = T()
+    timey = movable and _is_time_axis(fig)
+    single = not getattr(fig, "_grid_ref", None) or len(fig._grid_ref) == 1
     fig.update_layout(
-        height=height, margin=dict(l=10, r=10, t=50, b=10),
+        height=height + (60 if timey and single else 0), margin=dict(l=10, r=10, t=50, b=10),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="top", y=-0.22 if x_title else -0.1, x=0),
         template="plotly_dark" if is_dark() else "plotly_white", paper_bgcolor="rgba(0,0,0,0)",
@@ -286,6 +340,26 @@ def style(fig: go.Figure, height: int = 420, y_title: str | None = None, x_title
     )
     fig.update_xaxes(showgrid=False, title=x_title, linecolor=t["border"])
     fig.update_yaxes(gridcolor=t["grid"], title=y_title, zerolinecolor=t["grid"])
+    if timey:
+        fig.update_layout(dragmode="pan")
+        fig.update_xaxes(showspikes=True, spikemode="across", spikethickness=1, spikedash="dot",
+                         spikecolor=t["muted"], spikesnap="cursor")
+        if single:
+            span = _span_days(fig)
+            opts = [("1M", 1, "month", 45), ("6M", 6, "month", 200), ("1Y", 1, "year", 400),
+                    ("3Y", 3, "year", 1150)]
+            buttons = [dict(count=c, label=l, step=st_, stepmode="backward") for l, c, st_, need in opts if span > need]
+            fig.update_layout(
+                margin=dict(l=10, r=10, t=80, b=10),
+                xaxis=dict(
+                    rangeslider=dict(visible=True, thickness=0.07, bgcolor=t["chip"], bordercolor=t["border"]),
+                    rangeselector=dict(buttons=buttons + [dict(step="all", label="All")] if buttons else [],
+                                       x=1, xanchor="right", y=1.02, yanchor="bottom",
+                                       bgcolor=t["chip"], activecolor=t["primary2"],
+                                       font=dict(color=t["text"], size=11)),
+                ),
+                legend=dict(orientation="h", yanchor="top", y=-0.32 if x_title else -0.25, x=0),
+            )
     return fig
 
 

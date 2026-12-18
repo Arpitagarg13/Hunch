@@ -6,8 +6,10 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
-from modules.common import (color, data_or_stop, download_csv, footer, name, PRIMARY, stocks, style)
+from modules.common import (T, color, data_or_stop, download_csv, footer, go_company, go_index, name, PRIMARY,
+                            stocks, style)
 from utils.config import APP_NAME, GROUP_MEMBERS
 
 PERIODS = {"1 Month": 21, "3 Months": 63, "6 Months": 126, "1 Year": 252, "3 Years": 756, "5 Years": 1260}
@@ -16,6 +18,58 @@ PERIODS = {"1 Month": 21, "3 Months": 63, "6 Months": 126, "1 Year": 252, "3 Yea
 def _ret(s: pd.Series, n: int):
     s = s.dropna()
     return s.iloc[-1] / s.iloc[-1 - n] - 1 if len(s) > n else np.nan
+
+
+def race_chart(close: pd.DataFrame, S: dict):
+    """Animated bar race: what ₹100 invested at the start became, month by month."""
+    px_ = close[list(S)].ffill().dropna()
+    if len(px_) < 60:
+        st.info("Not enough shared price history to replay.")
+        return
+    monthly = px_.resample("ME").last()
+    monthly.iloc[-1] = px_.iloc[-1]
+    monthly = pd.concat([px_.iloc[[0]], monthly])           # start the race with every bar at ₹100
+    val = monthly / px_.iloc[0] * 100
+    order = list(val.iloc[-1].sort_values().index)          # final winner at the top
+    labels = [name(t) for t in order]
+    t_ = T()
+    xmax = float(val.max().max()) * 1.15
+
+    def bars(row):
+        return go.Bar(x=[row[t] for t in order], y=labels, orientation="h",
+                      marker=dict(color=[color(t) for t in order], cornerradius=4),
+                      text=[f"₹{row[t]:,.0f}" for t in order], textposition="outside",
+                      textfont=dict(color=t_["text"]), cliponaxis=False,
+                      hovertemplate="%{y}: ₹%{x:,.0f}<extra></extra>")
+
+    frames = [go.Frame(data=[bars(r)], name=f"{d:%d %b %Y}" if i == 0 else f"{d:%b %Y}",
+                       layout=go.Layout(title_text=f"₹100 invested on {px_.index[0]:%d %b %Y} — value in {d:%b %Y}"))
+              for i, (d, r) in enumerate(val.iterrows())]
+    fig = go.Figure(data=[bars(val.iloc[0])], frames=frames)
+    fig.add_vline(x=100, line=dict(color="#9aa3ad", dash="dot", width=1))
+    fig.update_layout(
+        title=f"₹100 invested on {px_.index[0]:%d %b %Y}",
+        xaxis=dict(range=[0, xmax], title="Value of ₹100 (₹)"), yaxis=dict(title=None),
+        sliders=[dict(active=0, x=0, len=1, y=-0.08, yanchor="top", pad=dict(t=0, b=0),
+                      currentvalue=dict(visible=False), font=dict(color=t_["muted"], size=10),
+                      bgcolor=t_["chip"], bordercolor=t_["border"], tickcolor=t_["muted"],
+                      steps=[dict(method="animate", label=f.name[-8:] if i % 12 == 1 else "",
+                                  args=[[f.name], dict(mode="immediate", frame=dict(duration=0, redraw=True),
+                                                       transition=dict(duration=0))])
+                             for i, f in enumerate(frames)])],
+    )
+    height = 140 + 46 * len(order)
+    fig = style(fig, height, movable=False)
+    fig.update_layout(hovermode="closest", showlegend=False, margin=dict(l=10, r=30, t=50, b=90),
+                      font=dict(family="Inter, 'Segoe UI', Arial, sans-serif"))
+    # Rendered as its own small page so the animation starts by itself (no Play button needed)
+    html = fig.to_html(full_html=False, include_plotlyjs="cdn", auto_play=True, default_width="100%",
+                       default_height=f"{height}px", config={"displayModeBar": False, "responsive": True},
+                       animation_opts={"frame": {"duration": 160, "redraw": True},
+                                       "transition": {"duration": 120, "easing": "linear"}})
+    components.html(f"<div style='margin:0'>{html}</div>", height=height + 10)
+    st.caption("Each bar shows what ₹100 put into that stock on the first day of our data would be worth, month by month. "
+               "It plays by itself when the page opens; drag the slider to jump to any month.")
 
 
 def render():
@@ -43,11 +97,18 @@ def render():
     items = [(t, n) for t, n in strip.items() if t in close and close[t].dropna().size > 1]
     for row in range(0, len(items), 5):
         cols = st.columns(5)
-        for col, (t, n) in zip(cols, items[row:row + 5]):
+        for i, (col, (t, n)) in enumerate(zip(cols, items[row:row + 5])):
             s = close[t].dropna()
             chg = s.iloc[-1] / s.iloc[-2] - 1
-            col.metric(n, f"{'₹' if t in S else ''}{s.iloc[-1]:,.2f}", f"{chg:+.2%} today")
-    st.caption(f"Prices as of the close on {close.index.max():%A, %d %B %Y}.")
+            with col.container(key=f"snap_{row + i}"):
+                is_index = t not in S
+                if st.button(f"{n} ›", key=f"snapbtn_{t}", type="tertiary",
+                             help=f"See every company in the {n} today" if is_index else f"Open {n}'s company profile"):
+                    go_index(t) if is_index else go_company(t)
+                st.metric(n, f"{'' if is_index else '₹'}{s.iloc[-1]:,.2f}", f"{chg:+.2%} today",
+                          label_visibility="collapsed")
+    st.caption(f"Prices as of the close on {close.index.max():%A, %d %B %Y}. "
+               "Click a name to open its company profile, or an index to see all its companies.")
 
     # ---------- Performance table ----------
     perf = pd.DataFrame({p: {t: _ret(close[t], n) * 100 for t in S} for p, n in PERIODS.items()})
@@ -86,6 +147,10 @@ def render():
                  width="stretch")
     st.caption("Returns over each period (price change). Green = gained, red = lost.")
     download_csv(show, "market_snapshot_returns.csv")
+
+    # ---------- Animated replay ----------
+    st.subheader("🏁 Watch the race")
+    race_chart(close, S)
 
     # ---------- Guide ----------
     st.subheader("🧭 How to use this app")

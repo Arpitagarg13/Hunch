@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from modules.common import (color, data_or_stop, download_csv, footer, header, ink, is_dark, name, PRIMARY,
+from modules.common import (color, data_or_stop, get_data, download_csv, footer, header, ink, is_dark, name, PRIMARY,
                             show_technical, stocks, style)
 from utils import company as co
 
@@ -44,8 +44,31 @@ def render():
     header("🏢 Company Profile", "Everything you need to know about a company before investing.")
     close, volume = data_or_stop()
     S = stocks()
-    t = st.selectbox("Choose a company", list(S), format_func=name, key="co_ticker")
     offline = st.session_state.get("offline_mode", False)
+    # Arriving from a clicked name (Home or Market Indices): preselect that company, even if it isn't in the list
+    goto = st.session_state.pop("goto_company", None)
+    if goto:
+        if goto not in S:
+            st.session_state["co_extra"] = goto
+        st.session_state["co_ticker"] = goto
+    extra = st.session_state.get("co_extra")
+    options = list(S) + ([extra] if extra and extra not in S else [])
+    if st.session_state.get("co_ticker") not in options:
+        st.session_state.pop("co_ticker", None)
+    t = st.selectbox("Choose a company", options, format_func=name, key="co_ticker")
+    if t not in close or close[t].dropna().size < 2:
+        try:
+            c2, v2, _, miss = get_data((t,), prefer_live=not offline)
+        except Exception:
+            c2, miss = None, [t]
+        if miss or c2 is None or t not in c2:
+            st.warning(f"No price data for {name(t)} right now"
+                       + (" — switch off Offline mode to load it live." if offline else ". Please try again later."))
+            st.stop()
+        close, volume = c2, v2
+    if t not in S:
+        st.caption(f"ℹ️ {name(t)} isn't in your sidebar list, so the other pages won't include it. "
+                   "Add it from **➕ Add any NSE stock** to analyse it everywhere.")
     info = {} if offline else get_info(t)
     prof = co.profile(t, info)
     px = close[t].dropna()
