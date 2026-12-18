@@ -4,7 +4,7 @@
 what they do, how risky they are, the best way to combine them, where prices and volatility may head, what
 classic trading rules say today, and a plain-language recommendation.
 
-**Live app:** https://bankpulseanalytics-nmims.streamlit.app/
+**Live app:** https://hunch-nmims.streamlit.app/
 
 Built by **Group 10, NMIMS Bengaluru** (Financial Analytics) · Mentor: **Dr. Neha Chhabra Roy**
 
