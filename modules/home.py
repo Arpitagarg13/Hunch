@@ -105,7 +105,7 @@ def hero(close: pd.DataFrame | None = None, S: dict | None = None):
     tape = _tape(close, S) if close is not None else ""
     st.markdown(f"""
     <div class="ss-hero2">
-      <div class="ss-blobs" aria-hidden="true"><div class="ss-blob b1"></div><div class="ss-blob b2"></div><div class="ss-blob b3"></div></div>
+      <div class="ss-hero-bg" aria-hidden="true"></div><div class="ss-hero-glow" aria-hidden="true"></div>
       <div class="ss-brand">
         <svg class="ss-logo" viewBox="4 4 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{APP_NAME} logo">
           <rect x="4" y="4" width="48" height="48" rx="13" fill="var(--ss-primary2)"/>
@@ -200,20 +200,22 @@ def render():
         ("1 · Pick your stocks", "Use the <b>Watchlist</b> in the sidebar. We start with four banks — add any NSE "
                                  "company or pick a ready-made basket.", None, None),
         ("2 · Learn about a company", "What it does, key numbers, price history, financial track record and the "
-                                      "latest news.", "company", "Open Company Profile"),
+                                      "latest news.", "company", "Company Profile"),
         ("3 · Check risk & build a portfolio", "How risky each stock is and the best way to mix them.",
-         "portfolio", "Open Portfolio Builder"),
+         "portfolio", "Portfolio Builder"),
         ("4 · See forecasts & advice", "Price and volatility forecasts, today's trading signals and our overall "
-                                       "view.", "advice", "Open Investor Advice"),
+                                       "view.", "advice", "Investor Advice"),
     ]
     page_objs = st.session_state.get("_pages", {})
-    for col, (h, t, target, label) in zip(g, guide):
-        with col:
-            st.markdown(f"<div class='ss-card' style='min-height:200px;margin-bottom:8px'><div style='font-family:var(--ss-head);font-weight:700;"
-                        f"font-size:1.05rem;color:{PRIMARY};margin-bottom:6px'>{h}</div>{t}</div>",
-                        unsafe_allow_html=True)
+    for i, (col, (h, t, target, label)) in enumerate(zip(g, guide)):
+        # one equal-height card per step: title and text on top, the action pinned to the bottom
+        with col.container(key=f"guide_{i}"):
+            num, title = h.split(" · ", 1)
+            st.markdown(f"<div class='ss-step'>{num}</div><div class='ss-guide-title'>{title}</div>"
+                        f"<div class='ss-guide-text'>{t}</div>", unsafe_allow_html=True)
             if target and target in page_objs:
-                st.page_link(page_objs[target], label=label + " →")
+                st.page_link(page_objs[target], label=label, icon=":material/arrow_forward:")
             elif target is None:
-                st.caption(":material/menu: Open the sidebar (top-left arrow on mobile)")
+                st.markdown("<div class='ss-guide-hint'>Open the sidebar</div>",
+                            unsafe_allow_html=True)
     footer()
