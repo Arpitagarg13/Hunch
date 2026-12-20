@@ -93,14 +93,34 @@ def ink() -> str:
 # Stock selection (shared by every page through session state)
 # ----------------------------------------------------------------------------
 # NSE symbols that changed, so old links and typed symbols still work
-_RENAMED = {"LTIM.NS": "LTM.NS"}
+_RENAMED = {"LTIM.NS": "LTM.NS", "ZOMATO.NS": "ETERNAL.NS", "TATAMOTORS.NS": "TMPV.NS"}
+
+
+def _name_key(s: str) -> str:
+    """'Tata Consultancy Services Ltd.' -> 'TATACONSULTANCYSERVICES' (for matching typed names)."""
+    s = re.sub(r"\b(LTD|LIMITED)\b\.?", "", s.upper())
+    return re.sub(r"[^A-Z0-9]", "", s)
+
+
+def _names_index() -> dict:
+    """Company names (and names in brackets, e.g. 'LTM (LTIMindtree)') -> ticker."""
+    idx = {}
+    for tk, nm in STOCK_UNIVERSE.items():
+        for part in re.split(r"[()]", nm):
+            if _name_key(part):
+                idx.setdefault(_name_key(part), tk)
+    return idx
 
 
 def _clean_ticker(t: str) -> str:
-    t = t.strip().upper()
+    t = t.strip()
     if t and not re.search(r"[.^=]", t):
-        t += ".NS"                       # plain NSE symbol -> Yahoo ticker
-    return _RENAMED.get(t, t)
+        sym = re.sub(r"\s+", "", t.upper()) + ".NS"     # plain NSE symbol -> Yahoo ticker
+        sym = _RENAMED.get(sym, sym)
+        if sym not in STOCK_UNIVERSE:                    # not a known symbol: try it as a company name
+            sym = _names_index().get(_name_key(t), sym)
+        return sym
+    return _RENAMED.get(t.upper(), t.upper())
 
 
 def stocks() -> dict:
@@ -158,7 +178,8 @@ def _add_stock_cb():
     elif len(cur) >= MAX_STOCKS:
         st.session_state["_picker_msg"] = f"Maximum {MAX_STOCKS} stocks — remove one first."
     else:
-        st.session_state.setdefault("custom_names", {})[t] = t.replace(".NS", "").replace(".BO", "")
+        if t not in STOCK_UNIVERSE:
+            st.session_state.setdefault("custom_names", {})[t] = t.replace(".NS", "").replace(".BO", "")
         st.session_state["stock_multiselect"] = cur + [t]
         st.session_state["_picker_msg"] = f"Added {t}."
     st.session_state["custom_ticker"] = ""
@@ -215,7 +236,7 @@ def stock_picker():
         max_selections=MAX_STOCKS, key="stock_multiselect",
         help="Compare any NSE-listed companies. Start from a basket above or type to search.")
     with box.expander("Add any NSE stock", icon=":material/add:"):
-        st.text_input("NSE symbol (e.g. TATASTEEL, ZOMATO)", key="custom_ticker")
+        st.text_input("NSE symbol or company name (e.g. TATASTEEL, Infosys)", key="custom_ticker")
         st.button("Add stock", key="add_ticker", on_click=_add_stock_cb)
         if st.session_state.get("_picker_msg"):
             st.caption(st.session_state.pop("_picker_msg"))
