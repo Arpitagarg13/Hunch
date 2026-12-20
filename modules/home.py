@@ -96,7 +96,7 @@ def _tape(close: pd.DataFrame, S: dict) -> str:
     # the row is drawn twice so the loop is seamless; the copy is hidden from screen readers
     return (f"<div class='ss-tape' role='marquee' aria-label='Latest prices'>"
             f"<div class='ss-tape-track' style='--ss-tape-dur:{max(18, 5 * len(items))}s'>"
-            f"<div style='display:flex'>{row}</div><div class='ss-dup' style='display:flex' aria-hidden='true'>{row}</div>"
+            f"<div class='ss-tape-row'>{row}</div><div class='ss-tape-row ss-dup' aria-hidden='true'>{row}</div>"
             f"</div></div>")
 
 
