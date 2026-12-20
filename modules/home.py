@@ -8,9 +8,9 @@ import plotly.graph_objects as go
 import streamlit as st
 import streamlit.components.v1 as components
 
-from modules.common import (T, color, data_or_stop, download_csv, footer, go_company, go_index, name, PRIMARY,
+from modules.common import (T, color, data_or_stop, download_csv, footer, go_company, go_index, is_mobile, name, PRIMARY,
                             stocks, style)
-from utils.config import APP_NAME, GROUP_MEMBERS
+from utils.config import APP_NAME, APP_TAGLINE, GROUP_MEMBERS
 
 PERIODS = {"1 Month": 21, "3 Months": 63, "6 Months": 126, "1 Year": 252, "3 Years": 756, "5 Years": 1260}
 
@@ -60,7 +60,11 @@ def race_chart(close: pd.DataFrame, S: dict):
     )
     height = 140 + 46 * len(order)
     fig = style(fig, height, movable=False)
-    fig.update_layout(hovermode="closest", showlegend=False, margin=dict(l=10, r=30, t=50, b=90),
+    height = int(fig.layout.height or height)            # phones get a shorter chart from style()
+    # display-only animation: no drag/zoom, so a swipe over it scrolls the page on phones
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+    fig.update_layout(dragmode=False, hovermode="closest", showlegend=False, margin=dict(l=10, r=30, t=50, b=90),
                       font=dict(family="Inter, 'Segoe UI', Arial, sans-serif"))
     # Rendered as its own small page so the animation starts by itself (no Play button needed)
     html = fig.to_html(full_html=False, include_plotlyjs="cdn", auto_play=True, default_width="100%",
@@ -72,32 +76,65 @@ def race_chart(close: pd.DataFrame, S: dict):
                "It plays by itself when the page opens; drag the slider to jump to any month.")
 
 
-def render():
-    names = " · ".join(nm for _, nm, _ in GROUP_MEMBERS)
-    st.markdown(f"""
-    <div style="text-align:center;padding:1.6rem 0 .6rem">
-      <div style="display:inline-flex;align-items:center;gap:1rem">
-        <svg width="78" height="78" viewBox="4 4 48 48" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))">
-          <rect x="4" y="4" width="48" height="48" rx="12" fill="var(--ss-primary2)"/>
-          <polyline points="13,40 23,30 31,35 43,18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <polyline points="35,18 43,18 43,26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span style="font-family:Poppins,Inter,sans-serif;font-size:3.6rem;font-weight:800;line-height:1;color:var(--ss-primary);letter-spacing:-.02em">{APP_NAME}</span>
-      </div>
-      <div style="margin-top:1rem;font-size:1.02rem;font-weight:500;color:var(--ss-text);opacity:.85">{names}</div>
-    </div>""", unsafe_allow_html=True)
-    st.write("")
+def _tape(close: pd.DataFrame, S: dict) -> str:
+    """Scrolling ticker tape: the selected stocks plus the Nifty 50, with the latest day's % change."""
+    items = []
+    for t, n in {**S, "^NSEI": "Nifty 50"}.items():
+        if t not in close:
+            continue
+        s = close[t].dropna()
+        if len(s) < 2:
+            continue
+        chg = s.iloc[-1] / s.iloc[-2] - 1
+        cls, arrow = ("up", "▲") if chg >= 0 else ("down", "▼")
+        price = f"{s.iloc[-1]:,.2f}" if t.startswith("^") else f"₹{s.iloc[-1]:,.2f}"
+        items.append(f"<span class='ss-tape-item'><b>{n}</b><span class='px'>{price}</span>"
+                     f"<span class='chg {cls}'>{arrow} {chg:+.2%}</span></span>")
+    if not items:
+        return ""
+    row = "".join(items)
+    # the row is drawn twice so the loop is seamless; the copy is hidden from screen readers
+    return (f"<div class='ss-tape' role='marquee' aria-label='Latest prices'>"
+            f"<div class='ss-tape-track' style='--ss-tape-dur:{max(18, 5 * len(items))}s'>"
+            f"<div style='display:flex'>{row}</div><div class='ss-dup' style='display:flex' aria-hidden='true'>{row}</div>"
+            f"</div></div>")
 
+
+def hero(close: pd.DataFrame | None = None, S: dict | None = None):
+    names = " · ".join(nm for _, nm, _ in GROUP_MEMBERS)
+    tape = _tape(close, S) if close is not None else ""
+    st.markdown(f"""
+    <div class="ss-hero2">
+      <div class="ss-blobs" aria-hidden="true"><div class="ss-blob b1"></div><div class="ss-blob b2"></div><div class="ss-blob b3"></div></div>
+      <div class="ss-brand">
+        <svg class="ss-logo" viewBox="4 4 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{APP_NAME} logo">
+          <rect x="4" y="4" width="48" height="48" rx="13" fill="var(--ss-primary2)"/>
+          <polyline class="ss-draw" pathLength="1" points="13,40 23,30 31,35 43,18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline class="ss-draw head" pathLength="1" points="35,18 43,18 43,26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="ss-wordmark">{APP_NAME}</span>
+      </div>
+      <div class="ss-tagline">{APP_TAGLINE}</div>
+      <div class="ss-team">{names}</div>
+      {tape}
+    </div>""", unsafe_allow_html=True)
+
+
+def render():
+    slot = st.container()                 # hero sits on top, but needs the prices for its ticker tape
     close, volume = data_or_stop()
     S = stocks()
+    with slot:
+        hero(close, S)
 
     # ---------- Today's prices ----------
-    st.subheader("📈 Market snapshot")
+    st.subheader("Market snapshot")
     strip = {**S, "^NSEI": "Nifty 50", "^NSEBANK": "Nifty Bank"}
     items = [(t, n) for t, n in strip.items() if t in close and close[t].dropna().size > 1]
-    for row in range(0, len(items), 5):
-        cols = st.columns(5)
-        for i, (col, (t, n)) in enumerate(zip(cols, items[row:row + 5])):
+    per_row = 2 if is_mobile() else 5            # phones: two cards per row
+    for row in range(0, len(items), per_row):
+        cols = st.columns(per_row)
+        for i, (col, (t, n)) in enumerate(zip(cols, items[row:row + per_row])):
             s = close[t].dropna()
             chg = s.iloc[-1] / s.iloc[-2] - 1
             with col.container(key=f"snap_{row + i}"):
@@ -117,11 +154,15 @@ def render():
     best = perf["1 Year"].idxmax()
     worst = perf["1 Year"].idxmin()
     calm = vol.idxmin()
-    c1.markdown(f"<div class='ss-card'><h4>🏆 Best performer (1 year)</h4><b>{name(best)}</b><br>"
-                f"{perf.loc[best, '1 Year']:+.1f}%</div>", unsafe_allow_html=True)
-    c2.markdown(f"<div class='ss-card'><h4>📉 Weakest performer (1 year)</h4><b>{name(worst)}</b><br>"
-                f"{perf.loc[worst, '1 Year']:+.1f}%</div>", unsafe_allow_html=True)
-    c3.markdown(f"<div class='ss-card'><h4>🛡️ Most stable (1-year volatility)</h4><b>{name(calm)}</b><br>"
+    def _cls(x):
+        return "ss-up" if x >= 0 else "ss-down"
+    c1.markdown(f"<div class='ss-card'><h4>Best performer · 1 year</h4><div class='ss-big'>{name(best)}</div>"
+                f"<span class='{_cls(perf.loc[best, '1 Year'])}'>{perf.loc[best, '1 Year']:+.1f}%</span></div>",
+                unsafe_allow_html=True)
+    c2.markdown(f"<div class='ss-card'><h4>Weakest performer · 1 year</h4><div class='ss-big'>{name(worst)}</div>"
+                f"<span class='{_cls(perf.loc[worst, '1 Year'])}'>{perf.loc[worst, '1 Year']:+.1f}%</span></div>",
+                unsafe_allow_html=True)
+    c3.markdown(f"<div class='ss-card'><h4>Most stable · 1-year volatility</h4><div class='ss-big'>{name(calm)}</div>"
                 f"{vol[calm]:.1f}% a year</div>", unsafe_allow_html=True)
     st.write("")
 
@@ -149,14 +190,14 @@ def render():
     download_csv(show, "market_snapshot_returns.csv")
 
     # ---------- Animated replay ----------
-    st.subheader("🏁 Watch the race")
+    st.subheader("Watch the race")
     race_chart(close, S)
 
     # ---------- Guide ----------
-    st.subheader("🧭 How to use this app")
+    st.subheader("How to use this app")
     g = st.columns(4)
     guide = [
-        ("1 · Pick your stocks", "Use <b>Your stocks</b> in the sidebar. We start with four banks — add any NSE "
+        ("1 · Pick your stocks", "Use the <b>Watchlist</b> in the sidebar. We start with four banks — add any NSE "
                                  "company or pick a ready-made basket.", None, None),
         ("2 · Learn about a company", "What it does, key numbers, price history, financial track record and the "
                                       "latest news.", "company", "Open Company Profile"),
@@ -168,11 +209,11 @@ def render():
     page_objs = st.session_state.get("_pages", {})
     for col, (h, t, target, label) in zip(g, guide):
         with col:
-            st.markdown(f"<div class='ss-card' style='min-height:200px;margin-bottom:8px'><div style='font-family:Poppins,Inter,sans-serif;font-weight:600;"
+            st.markdown(f"<div class='ss-card' style='min-height:200px;margin-bottom:8px'><div style='font-family:var(--ss-head);font-weight:700;"
                         f"font-size:1.05rem;color:{PRIMARY};margin-bottom:6px'>{h}</div>{t}</div>",
                         unsafe_allow_html=True)
             if target and target in page_objs:
                 st.page_link(page_objs[target], label=label + " →")
             elif target is None:
-                st.caption("👈 Open the sidebar (top-left arrow on mobile)")
+                st.caption(":material/menu: Open the sidebar (top-left arrow on mobile)")
     footer()

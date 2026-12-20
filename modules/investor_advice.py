@@ -61,7 +61,7 @@ def scorecard(close, volume, tickers, rf):
 
 
 def render():
-    header("💡 Investor Advice",
+    header("Investor Advice",
            "We combine everything the app has measured into one score per stock — and explain it in plain words.")
     close, volume = data_or_stop()
     S = stocks()
@@ -99,24 +99,24 @@ def render():
     mix = ", ".join(f"{name(t)} {w:.0%}" for t, w in w_sharpe.items() if w > 0.005)
     st.subheader("What should an investor do?")
     c1, c2 = st.columns(2)
-    c1.markdown(f"""<div class='ss-card'><h4>🧘 Long-term investor</h4>
+    c1.markdown(f"""<div class='ss-card'><h4>Long-term investor</h4>
     Our strongest candidate on risk-adjusted performance is <b>{name(top)}</b>; <b>{name(bottom)}</b> ranks lowest
     on this evidence. Instead of betting on one stock, consider the <b>best risk-reward mix</b> from the
     Portfolio Builder: {mix}. Check how closely your stocks move together (Risk &amp; Returns) — if they are all
     in one sector, add a stock from another sector to spread the risk.</div>""", unsafe_allow_html=True)
-    c2.markdown(f"""<div class='ss-card'><h4>⚡ Active trader</h4>
+    c2.markdown(f"""<div class='ss-card'><h4>Active trader</h4>
     Use the <b>Trading Signals</b> page for today's signal on each stock, but trust only rules that also passed
     the <b>out-of-sample test</b>. The ML Predictor shows that next-day direction is close to a coin toss, so size
     positions carefully and always use a stop-loss. Watch the <b>Forecasts</b> page: rising predicted volatility
     is a reason to trade smaller.</div>""", unsafe_allow_html=True)
     st.write("")
-    st.markdown(f"""<div class='ss-card'><h4>🌐 Keep an eye on the macro picture</h4>
+    st.markdown(f"""<div class='ss-card'><h4>Keep an eye on the macro picture</h4>
     The <b>Macro Impact</b> page shows how each stock reacts to the Nifty 50, the rupee, crude oil and the India VIX
     (fear index). A stock that moves more than 1% for each 1% market move is a high-beta, higher-risk holding — suitable
     only if you can tolerate bigger swings.</div>""", unsafe_allow_html=True)
 
     if show_technical():
-        with technical("🔬 How the score is calculated"):
+        with technical("How the score is calculated"):
             st.markdown("Each measure is ranked across your stocks (best = 100, worst = 0) and combined with these weights:")
             st.dataframe(pd.Series(WEIGHTS, name="Weight").to_frame().style.format("{:.0%}"), width="stretch")
             st.dataframe(raw.rename(index=name).style.format(precision=2), width="stretch")

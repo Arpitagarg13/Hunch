@@ -27,7 +27,7 @@ def pie(w, tickers, title, height=300):
 
 
 def render():
-    header("🥧 Portfolio Builder",
+    header("Portfolio Builder",
            "How should you split your money across your chosen stocks? Compare the safest mix, the best "
            "risk-reward mix and your own.")
     close, _ = data_or_stop()
@@ -59,7 +59,7 @@ def render():
     w_min = pe.min_variance(mu, cov, max_w)
     w_sharpe = pe.max_sharpe(mu, cov, rf, max_w)
     v_floor = float(np.ceil(pe.port_stats(w_min, mu, cov, rf)[1] * 100))
-    with st.expander("⚙️ Advanced: target risk for the 'Highest return' portfolio"):
+    with st.expander("Advanced: target risk for the 'Highest return' portfolio", icon=":material/tune:"):
         target_vol = st.slider("Maximum yearly volatility (%)", v_floor, max(80.0, v_floor + 5),
                                v_floor + 5, 0.5, key="pf_tvol") / 100
     w_maxret = pe.max_return_for_risk(mu, cov, target_vol, max_w)
@@ -67,9 +67,9 @@ def render():
 
     ports = {"Minimum Risk": w_min, "Maximum Sharpe": w_sharpe,
              f"Max Return (σ ≤ {target_vol:.0%})": w_maxret, "Equal Weight": w_eq}
-    friendly = {"Minimum Risk": "🛡️ Safest mix", "Maximum Sharpe": "⚖️ Best risk-reward",
-                f"Max Return (σ ≤ {target_vol:.0%})": f"🚀 Highest return (risk ≤ {target_vol:.0%})",
-                "Equal Weight": "🟰 Equal split"}
+    friendly = {"Minimum Risk": "Safest mix", "Maximum Sharpe": "Best risk-reward",
+                f"Max Return (σ ≤ {target_vol:.0%})": f"Highest return (risk ≤ {target_vol:.0%})",
+                "Equal Weight": "Equal split"}
 
     # --- Recommended mixes as pies ---
     st.subheader("Recommended portfolios")
@@ -87,12 +87,12 @@ def render():
                           for k, w in ports.items()}).T
     opt_table = pd.concat([weights.add_suffix(" weight (%)"), stats], axis=1)
     if show_technical():
-        with technical("🔬 Exact weights and statistics"):
+        with technical("Exact weights and statistics"):
             st.dataframe(opt_table.style.format(precision=2), width="stretch")
     download_csv(opt_table, f"optimal_portfolios_{label.split()[0]}.csv")
 
     # --- Build your own portfolio ---
-    st.subheader("🧮 Build your own portfolio")
+    st.subheader("Build your own portfolio")
     st.caption("Move the sliders to set how much of your money goes into each stock (rescaled to 100%).")
     sc = st.columns(len(tickers))
     default = int(round(100 / len(tickers)))
@@ -128,7 +128,7 @@ def render():
         fig.update_layout(title="Growth of ₹1 — your mix vs recommended")
         st.plotly_chart(style(fig, 340, "Value of ₹1"), width="stretch")
     if show_technical():
-        with technical("🔬 Your portfolio — full risk statistics"):
+        with technical("Your portfolio — full risk statistics"):
             st.dataframe(user_tab.style.format(precision=2), width="stretch")
     download_csv(user_tab, "your_portfolio_comparison.csv")
 
@@ -191,7 +191,7 @@ def render():
     download_csv(hist_tab, f"portfolio_performance_{label.split()[0]}.csv")
 
     if show_technical():
-        with technical("🔬 Drawdowns of each stock"):
+        with technical("Drawdowns of each stock"):
             st.plotly_chart(line_chart(pe.drawdown_series(rets), "", "Drawdown (%)", pct=True), width="stretch")
 
     # --- Event analysis ---

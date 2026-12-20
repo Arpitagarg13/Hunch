@@ -4,7 +4,7 @@ import streamlit as st
 
 from modules import (about, index_view, algorithmic_trading, ardl, company, forecast, home, investor_advice,
                      portfolio, risk_returns, stock_ml)
-from modules.common import THEMES, inject_css, stock_picker
+from modules.common import THEMES, inject_css, settings_menu, stock_picker
 from utils.config import APP_NAME, GROUP_NAME, SCHOOL
 
 
@@ -14,9 +14,9 @@ from utils.config import APP_NAME, GROUP_NAME, SCHOOL
 
 st.set_page_config(
     page_title=f"{APP_NAME} | Stock analysis made simple",
-    page_icon="📈",
+    page_icon=":material/trending_up:",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",            # open on desktop, tucked away on phones
 )
 
 # ============================================================
@@ -40,23 +40,23 @@ st.logo(_logo, size="large", icon_image=_icon)
 
 pages = {
     "Explore": [
-        st.Page(home.render, title="Home", icon="🏠", url_path="home", default=True),
-        st.Page(company.render, title="Company Profile", icon="🏢", url_path="company"),
-        st.Page(index_view.render, title="Market Indices", icon="📊", url_path="indices"),
+        st.Page(home.render, title="Home", icon=":material/home:", url_path="home", default=True),
+        st.Page(company.render, title="Company Profile", icon=":material/apartment:", url_path="company"),
+        st.Page(index_view.render, title="Market Indices", icon=":material/monitoring:", url_path="indices"),
     ],
     "Analyse": [
-        st.Page(risk_returns.render, title="Risk & Returns", icon="⚖️", url_path="risk"),
-        st.Page(portfolio.render, title="Portfolio Builder", icon="🥧", url_path="portfolio"),
-        st.Page(forecast.render, title="Forecasts", icon="🔮", url_path="forecasts"),
-        st.Page(ardl.render, title="Macro Impact", icon="🌐", url_path="macro"),
+        st.Page(risk_returns.render, title="Risk & Returns", icon=":material/balance:", url_path="risk"),
+        st.Page(portfolio.render, title="Portfolio Builder", icon=":material/pie_chart:", url_path="portfolio"),
+        st.Page(forecast.render, title="Forecasts", icon=":material/insights:", url_path="forecasts"),
+        st.Page(ardl.render, title="Macro Impact", icon=":material/public:", url_path="macro"),
     ],
     "Act": [
-        st.Page(algorithmic_trading.render, title="Trading Signals", icon="🚦", url_path="signals"),
-        st.Page(stock_ml.render, title="ML Predictor", icon="🤖", url_path="ml"),
-        st.Page(investor_advice.render, title="Investor Advice", icon="💡", url_path="advice"),
+        st.Page(algorithmic_trading.render, title="Trading Signals", icon=":material/candlestick_chart:", url_path="signals"),
+        st.Page(stock_ml.render, title="ML Predictor", icon=":material/smart_toy:", url_path="ml"),
+        st.Page(investor_advice.render, title="Investor Advice", icon=":material/lightbulb:", url_path="advice"),
     ],
     "About": [
-        st.Page(about.render, title="About Us", icon="👥", url_path="about"),
+        st.Page(about.render, title="About Us", icon=":material/groups:", url_path="about"),
     ],
 }
 
@@ -68,16 +68,6 @@ nav = st.navigation(pages, position="sidebar", expanded=True)
 st.session_state["_pages"] = {pg.url_path: pg for group in pages.values() for pg in group}
 
 stock_picker()
-st.sidebar.divider()
-st.sidebar.selectbox("🎨 Theme", list(THEMES), key="ui_theme",
-                     help="Colour style of the app. Dark mode follows your device setting, or switch it "
-                          "from the ⋮ menu (top right) → Settings.")
-st.sidebar.toggle("Show technical details", key="show_technical",
-                  help="Reveal model diagnostics, regression output and full statistics (for analysts).")
-st.sidebar.toggle("Offline mode (use saved data)", key="offline_mode",
-                  help="Use the saved price snapshot instead of downloading live data.")
-if st.sidebar.button("🔄 Refresh market data"):
-    st.cache_data.clear()
-    st.rerun()
+settings_menu(THEMES)
 
 nav.run()

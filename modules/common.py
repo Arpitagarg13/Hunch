@@ -48,6 +48,15 @@ def is_dark() -> bool:
         return False
 
 
+def is_mobile() -> bool:
+    """True on phones (from the browser's user-agent): charts get shorter and lose the range slider."""
+    try:
+        ua = (st.context.headers.get("User-Agent") or "").lower()
+    except Exception:
+        return False
+    return any(k in ua for k in ("iphone", "android", "mobile", "ipod", "windows phone"))
+
+
 def T() -> dict:
     """Resolved colours of the active theme (for Plotly and anything that can't use CSS variables)."""
     base = dict(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"]))
@@ -185,39 +194,57 @@ def _stocks_to_url(chosen: list):
 
 
 def stock_picker():
-    """Sidebar widget to choose which stocks the whole app analyses."""
-    st.sidebar.markdown("#### 📌 Your stocks")
+    """Sidebar "Watchlist" card: choose which stocks the whole app analyses."""
     if "stock_multiselect" not in st.session_state:
         st.session_state["stock_multiselect"] = _stocks_from_url() or list(DEFAULT_STOCKS)
-    st.sidebar.selectbox("Quick pick a basket", ["—"] + list(PRESETS), key="preset_pick", on_change=_preset_cb)
+    box = st.sidebar.container(key="watchlist")
+    head = box.empty()
+    box.selectbox("Quick pick a basket", ["—"] + list(PRESETS), key="preset_pick", on_change=_preset_cb)
     current = st.session_state["stock_multiselect"]
     options = list(dict.fromkeys(list(STOCK_UNIVERSE) + current))
     names = st.session_state.get("custom_names", {})
-    chosen = st.sidebar.multiselect(
+    chosen = box.multiselect(
         f"Choose 2–{MAX_STOCKS} stocks", options,
         format_func=lambda t: STOCK_UNIVERSE.get(t, names.get(t, t)),
         max_selections=MAX_STOCKS, key="stock_multiselect",
         help="Compare any NSE-listed companies. Start from a basket above or type to search.")
-    with st.sidebar.expander("➕ Add any NSE stock"):
+    with box.expander("Add any NSE stock", icon=":material/add:"):
         st.text_input("NSE symbol (e.g. TATASTEEL, ZOMATO)", key="custom_ticker")
         st.button("Add stock", key="add_ticker", on_click=_add_stock_cb)
         if st.session_state.get("_picker_msg"):
             st.caption(st.session_state.pop("_picker_msg"))
     if len(chosen) < 2:
-        st.sidebar.warning("Pick at least 2 stocks — showing the default banks for now.")
+        box.warning("Pick at least 2 stocks — showing the default banks for now.")
         chosen = list(DEFAULT_STOCKS)
     st.session_state["selected_stocks"] = list(chosen)
     _stocks_to_url(chosen)
-    st.sidebar.button("↺ Reset to default", key="reset_stocks", on_click=_reset_cb)
+    box.button("Reset to default", key="reset_stocks", on_click=_reset_cb, icon=":material/restart_alt:")
+    head.markdown(f"<div class='ss-watch-head'><b>Watchlist</b><span>{len(chosen)} of {MAX_STOCKS}</span></div>",
+                  unsafe_allow_html=True)
+
+
+def settings_menu(themes: dict):
+    """Theme, technical details, offline mode and refresh, tucked into one popover at the bottom of the sidebar."""
+    with st.sidebar.popover("Settings", icon=":material/settings:", width="stretch", key="settings_pop"):
+        st.selectbox("Theme", list(themes), key="ui_theme",
+                     help="Colour style of the app. Dark mode follows your device setting, or switch it "
+                          "from the ⋮ menu (top right) → Settings.")
+        st.toggle("Show technical details", key="show_technical",
+                  help="Reveal model diagnostics, regression output and full statistics (for analysts).")
+        st.toggle("Offline mode (use saved data)", key="offline_mode",
+                  help="Use the saved price snapshot instead of downloading live data.")
+        if st.button("Refresh market data", icon=":material/refresh:", width="stretch"):
+            st.cache_data.clear()
+            st.rerun()
 
 
 def show_technical() -> bool:
     return bool(st.session_state.get("show_technical", False))
 
 
-def technical(title: str = "🔬 Technical details (for analysts)"):
+def technical(title: str = "Technical details (for analysts)"):
     """Expander for analyst-level output. Pages only draw it when show_technical() is True."""
-    return st.expander(title, expanded=False)
+    return st.expander(title, expanded=False, icon=":material/science:")
 
 
 # ----------------------------------------------------------------------------
@@ -245,7 +272,7 @@ def data_or_stop():
             st.error("At least two stocks with price data are needed. Add another stock or reset to the 4 banks.")
             st.stop()
         st.session_state["selected_stocks"] = keep      # analyse only stocks that have data
-    st.caption(f"📡 {source}")
+    st.caption(f":material/sensors: {source}")
     return close, volume
 
 
@@ -266,52 +293,257 @@ def rf_input(key: str):
 # ----------------------------------------------------------------------------
 # Look & feel
 # ----------------------------------------------------------------------------
+# Static part of the stylesheet (plain string, so CSS braces need no escaping).
+# Everything colour-related reads the --ss-* variables set per theme in inject_css().
+_BASE_CSS = """
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+  :root { --ss-radius: 18px; --ss-radius-sm: 12px;
+          --ss-glass: color-mix(in srgb, var(--ss-card) 74%, transparent);
+          --ss-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.14);
+          --ss-shadow-hover: 0 2px 4px rgba(16,24,40,.06), 0 18px 36px -14px rgba(16,24,40,.24);
+          --ss-up: #0a9f3a; --ss-down: #e5484d; --ss-head: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+
+  /* ---------- Base ---------- */
+  .stApp { background-color: var(--ss-bg);
+           background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, var(--ss-primary2) 9%, transparent), transparent 60%),
+                             radial-gradient(900px 420px at -10% 0%, color-mix(in srgb, var(--ss-chip) 70%, transparent), transparent 60%);
+           background-attachment: fixed; }
+  html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label { font-family: 'Inter', 'Segoe UI', sans-serif; }
+  h1, h2, h3, h4, h5 { font-family: var(--ss-head) !important; }
+  h1, h2, h3 { color: var(--ss-primary) !important; letter-spacing: -0.025em; }
+  h1 { font-weight: 800 !important; }
+  h2, h3 { font-weight: 700 !important; }
+  [data-testid="stHeader"] { background: transparent; }
+  [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"] { display: none; }
+  [data-testid="stHeaderActionElements"], .stMarkdown a.anchor-link, h1 a[href^="#"], h2 a[href^="#"],
+  h3 a[href^="#"], h4 a[href^="#"] { display: none !important; }
+  footer { visibility: hidden; }
+  a { color: var(--ss-primary2); }
+  .ss-muted { color: var(--ss-muted); }
+
+  /* ---------- Glass cards ---------- */
+  [data-testid="stMetric"], .ss-card, div[class*="st-key-snap_"] {
+      background: var(--ss-glass); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent); border-radius: var(--ss-radius);
+      box-shadow: var(--ss-shadow); transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease, border-color .25s ease; }
+  [data-testid="stMetric"] { padding: 14px 16px; }
+  [data-testid="stMetricLabel"] p { font-weight: 600; color: var(--ss-muted); font-size: .82rem; }
+  [data-testid="stMetricValue"] { font-family: var(--ss-head); font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  [data-testid="stMetricValue"] > div { overflow: visible; text-overflow: clip; white-space: normal; }
+  [data-testid="stMetricDelta"] { font-weight: 600; }
+  .ss-card { padding: 18px 20px; height: 100%; color: var(--ss-text); }
+  .ss-card h4 { margin: 0 0 8px 0; color: var(--ss-muted); font-size: .78rem; font-weight: 700; text-transform: uppercase;
+                letter-spacing: .06em; padding: 0; }
+  .ss-card .ss-big { font-family: var(--ss-head); font-size: 1.25rem; font-weight: 700; color: var(--ss-text); letter-spacing: -.01em; }
+  .ss-card .ss-up { color: var(--ss-up); font-weight: 700; }
+  .ss-card .ss-down { color: var(--ss-down); font-weight: 700; }
+  @media (hover: hover) {
+    [data-testid="stMetric"]:hover, .ss-card:hover, div[class*="st-key-snap_"]:hover {
+        transform: translateY(-3px); box-shadow: var(--ss-shadow-hover);
+        border-color: color-mix(in srgb, var(--ss-primary2) 35%, var(--ss-border)); }
+  }
+  .ss-pill { display:inline-block; padding: 3px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+             background: var(--ss-chip); color: var(--ss-primary); margin: 4px 6px 0 0; }
+  .ss-hero { padding: 1.6rem 1.8rem; border-radius: var(--ss-radius); color: white;
+             background: linear-gradient(120deg, var(--ss-hero1) 0%, var(--ss-primary2) 100%); }
+  [data-testid="stExpander"] details { background: var(--ss-glass); border-radius: var(--ss-radius-sm);
+                                       border-color: color-mix(in srgb, var(--ss-border) 85%, transparent); }
+  [data-testid="stExpander"] summary p { font-weight: 600; }
+  [data-testid="stPageLink"] a { background: var(--ss-chip); border-radius: 999px; padding: 6px 14px; font-weight: 600;
+                                 transition: transform .2s ease, background .2s ease; }
+  [data-testid="stPageLink"] a:hover { transform: translateX(2px); }
+  .stButton button, .stDownloadButton button { border-radius: 999px; font-weight: 600; }
+  [data-testid="stAlert"] > div { border-radius: var(--ss-radius-sm); }
+  [data-baseweb="select"] > div, [data-baseweb="input"] { border-radius: var(--ss-radius-sm) !important; }
+
+  /* ---------- Pill radios (segmented control look) ---------- */
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] { gap: 6px; flex-wrap: wrap; }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"] {
+      margin: 0; padding: 5px 14px; border-radius: 999px; background: var(--ss-glass);
+      border: 1px solid color-mix(in srgb, var(--ss-border) 90%, transparent); cursor: pointer;
+      transition: background .2s ease, color .2s ease, border-color .2s ease, transform .15s ease; }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"] > div > div:first-child { display: none; }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"] p { font-size: .85rem; font-weight: 600; color: var(--ss-text); }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"]:hover { border-color: var(--ss-primary2); }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"]:active { transform: scale(.97); }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"]:has(input:checked) {
+      background: var(--ss-primary); border-color: var(--ss-primary); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--ss-primary) 60%, transparent); }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"]:has(input:checked) p { color: #fff; }
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 2px solid var(--ss-primary2); outline-offset: 2px; }
+
+  /* ---------- Tables ---------- */
+  [data-testid="stDataFrame"], [data-testid="stTable"] { border-radius: var(--ss-radius-sm); overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent); box-shadow: var(--ss-shadow); }
+  [data-testid="stMarkdownContainer"] table, [data-testid="stTable"] table { border-collapse: separate; border-spacing: 0; }
+  [data-testid="stMarkdownContainer"] table { display: block; max-width: 100%; overflow-x: auto; border-radius: var(--ss-radius-sm);
+      border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent); background: var(--ss-glass); }
+  [data-testid="stMarkdownContainer"] table th { background: var(--ss-chip); color: var(--ss-primary); font-weight: 700; font-size: .82rem;
+      text-transform: uppercase; letter-spacing: .04em; }
+  [data-testid="stMarkdownContainer"] table th, [data-testid="stMarkdownContainer"] table td { border: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--ss-border) 70%, transparent); padding: 10px 14px; }
+  [data-testid="stMarkdownContainer"] table tr:last-child td { border-bottom: none; }
+  /* frozen first column when a table scrolls sideways */
+  [data-testid="stMarkdownContainer"] table th:first-child, [data-testid="stMarkdownContainer"] table td:first-child,
+  [data-testid="stTable"] th:first-child, [data-testid="stTable"] td:first-child {
+      position: sticky; left: 0; z-index: 1; background: var(--ss-card); }
+  [data-testid="stMarkdownContainer"] table th:first-child { background: var(--ss-chip); }
+  [data-testid="stTable"] { overflow-x: auto; }
+
+  /* ---------- Clickable stock cards (Market snapshot, index lists) ---------- */
+  div[class*="st-key-snap_"] { padding: 12px 16px 14px; gap: 0 !important; }
+  div[class*="st-key-snap_"] [data-testid="stMetric"] { background: transparent; border: none; box-shadow: none; padding: 0;
+      -webkit-backdrop-filter: none; backdrop-filter: none; transform: none !important; }
+  div[class*="st-key-snap_"] button { padding: 0 !important; min-height: 0 !important; justify-content: flex-start; border-radius: 6px; }
+  div[class*="st-key-snap_"] button p, div[class*="st-key-lnk_"] button p { font-weight: 600; color: var(--ss-primary2); text-align: left; }
+  div[class*="st-key-snap_"] button:hover p, div[class*="st-key-lnk_"] button:hover p { text-decoration: underline; }
+  div[class*="st-key-lnk_"] button { padding: 0 !important; min-height: 0 !important; }
+
+  /* ---------- Sidebar ---------- */
+  [data-testid="stSidebar"] { background: color-mix(in srgb, var(--ss-side) 88%, transparent);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      border-right: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent); }
+  [data-testid="stNavSectionHeader"] p, .ss-side-label { font-size: .7rem !important; font-weight: 700 !important; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--ss-muted) !important; opacity: .85; }
+  .ss-side-label { margin: 0 0 2px 2px; }
+  [data-testid="stSidebarNavLink"] { border-radius: 10px; transition: background .2s ease; }
+  [data-testid="stSidebarNavLink"][aria-current="page"] { background: color-mix(in srgb, var(--ss-primary2) 14%, transparent); }
+  [data-testid="stSidebarNavLink"][aria-current="page"] p, [data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"] {
+      color: var(--ss-primary) !important; font-weight: 700; }
+  [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] { color: var(--ss-muted); }
+  .st-key-watchlist { background: var(--ss-glass); border: 1px solid color-mix(in srgb, var(--ss-border) 90%, transparent) !important;
+      border-radius: var(--ss-radius); box-shadow: var(--ss-shadow); padding: 14px 14px 10px !important; gap: .55rem !important; }
+  .st-key-watchlist [data-testid="stExpander"] details { background: transparent; }
+  .st-key-watchlist .stButton button { font-size: .8rem; }
+  .ss-watch-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .1rem; }
+  .ss-watch-head b { font-family: var(--ss-head); font-size: 1rem; color: var(--ss-text); letter-spacing: -.01em; }
+  .ss-watch-head span { font-size: .72rem; font-weight: 600; color: var(--ss-muted); }
+  .st-key-settings_pop button { justify-content: flex-start; border-radius: var(--ss-radius-sm); }
+
+  /* ---------- Home hero ---------- */
+  .ss-hero2 { position: relative; overflow: hidden; text-align: center; padding: 2.4rem 1rem 1.2rem; margin: -.5rem 0 .4rem;
+              border-radius: 28px; isolation: isolate; }
+  .ss-blobs { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+               -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, #000 35%, transparent 100%);
+                       mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, #000 35%, transparent 100%); }
+  .ss-blob { position: absolute; width: 340px; height: 340px; border-radius: 50%; filter: blur(60px); opacity: .45; z-index: -1;
+             animation: ss-drift 18s ease-in-out infinite alternate; }
+  .ss-blob.b1 { background: var(--ss-primary2); top: -140px; left: 12%; }
+  .ss-blob.b2 { background: #f47230; opacity: .22; top: -60px; right: 10%; width: 280px; height: 280px; animation-duration: 22s; animation-delay: -6s; }
+  .ss-blob.b3 { background: #00b894; opacity: .22; bottom: -170px; left: 40%; animation-duration: 26s; animation-delay: -12s; }
+  @keyframes ss-drift { 0% { transform: translate(0,0) scale(1); } 33% { transform: translate(40px,30px) scale(1.08); }
+                        66% { transform: translate(-30px,20px) scale(.94); } 100% { transform: translate(20px,-25px) scale(1.04); } }
+  .ss-brand { display: inline-flex; align-items: center; gap: 1rem; }
+  .ss-logo { width: 78px; height: 78px; filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--ss-primary2) 45%, transparent)); }
+  .ss-logo .ss-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ss-draw 1.1s cubic-bezier(.65,0,.35,1) .25s forwards; }
+  .ss-logo .ss-draw.head { animation-delay: 1.15s; animation-duration: .45s; }
+  @keyframes ss-draw { to { stroke-dashoffset: 0; } }
+  .ss-wordmark { font-family: var(--ss-head); font-size: 3.8rem; font-weight: 800; line-height: 1; letter-spacing: -.045em; padding: .05em 0;
+                 background: linear-gradient(100deg, var(--ss-primary) 0%, var(--ss-primary) 35%, var(--ss-primary2) 45%,
+                             color-mix(in srgb, var(--ss-primary2) 45%, #fff) 50%, var(--ss-primary2) 55%, var(--ss-primary) 65%, var(--ss-primary) 100%);
+                 background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+                 animation: ss-shine 5s linear infinite; }
+  @keyframes ss-shine { 0% { background-position: 100% 0; } 100% { background-position: -150% 0; } }
+  .ss-tagline { margin-top: .8rem; font-size: 1.05rem; font-weight: 600; color: var(--ss-text); }
+  .ss-team { margin-top: .35rem; font-size: .9rem; color: var(--ss-muted); }
+  /* ticker tape */
+  .ss-tape { position: relative; overflow: hidden; margin: 1.4rem auto 0; max-width: 980px; border-radius: 999px;
+             background: var(--ss-glass); border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent);
+             -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+             -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+                     mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .ss-tape-track { display: flex; width: max-content; animation: ss-marquee var(--ss-tape-dur, 30s) linear infinite; }
+  .ss-tape:hover .ss-tape-track { animation-play-state: paused; }
+  .ss-tape-item { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1.3rem; white-space: nowrap; font-size: .88rem; }
+  .ss-tape-item b { font-family: var(--ss-head); font-weight: 700; color: var(--ss-text); }
+  .ss-tape-item .px { color: var(--ss-muted); font-variant-numeric: tabular-nums; }
+  .ss-tape-item .chg { font-weight: 700; font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: 999px; font-size: .8rem; }
+  .ss-tape-item .chg.up { color: var(--ss-up); background: color-mix(in srgb, var(--ss-up) 13%, transparent); }
+  .ss-tape-item .chg.down { color: var(--ss-down); background: color-mix(in srgb, var(--ss-down) 13%, transparent); }
+  .ss-tape-item + .ss-tape-item { border-left: 1px solid color-mix(in srgb, var(--ss-border) 80%, transparent); }
+  @keyframes ss-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* ---------- Scroll-driven fade-up (cards, tables, charts) ---------- */
+  @keyframes ss-fade-up { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: 0 0; } }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      [data-testid="stMetric"], .ss-card, div[class*="st-key-snap_"], [data-testid="stPlotlyChart"],
+      [data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stMarkdownContainer"] table, [data-testid="stIFrame"] {
+          animation: ss-fade-up linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+      div[class*="st-key-snap_"] [data-testid="stMetric"] { animation: none; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    .ss-tape-track { animation: none !important; flex-wrap: wrap; width: auto; justify-content: center; }
+    .ss-tape-track > .ss-dup { display: none; }
+    .ss-logo .ss-draw { stroke-dashoffset: 0; }
+    .ss-wordmark { background-position: 0 0; }
+  }
+
+  /* ---------- Touch devices: let swipes scroll the page, not pan/zoom the chart ---------- */
+  @media (hover: none) and (pointer: coarse) {
+    [data-testid="stPlotlyChart"] .draglayer, [data-testid="stPlotlyChart"] .nsewdrag, [data-testid="stPlotlyChart"] .drag,
+    [data-testid="stPlotlyChart"] .rangeslider-container { pointer-events: none !important; }
+    [data-testid="stPlotlyChart"] .js-plotly-plot, [data-testid="stPlotlyChart"] .plot-container,
+    [data-testid="stPlotlyChart"] .svg-container { touch-action: pan-y pinch-zoom !important; }
+    [data-testid="stPlotlyChart"] .modebar-container { display: none; }
+  }
+
+  /* ---------- Phones and small tablets ---------- */
+  @media (max-width: 768px) {
+    [data-testid="stMainBlockContainer"] { padding: 3.2rem .9rem 3rem !important; }
+    [data-testid="stSidebar"] { background: var(--ss-side); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] { gap: .7rem; }
+    h1 { font-size: 1.65rem !important; line-height: 1.2 !important; }
+    h2 { font-size: 1.3rem !important; }
+    h3 { font-size: 1.12rem !important; }
+    h4 { font-size: 1rem !important; }
+    [data-testid="stHeading"] h2, [data-testid="stHeading"] h3 { padding-top: .6rem !important; }
+    /* metric cards: 2 per row instead of stacking one per row */
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) { flex-wrap: wrap !important; gap: .6rem !important; }
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] {
+        width: calc(50% - .3rem) !important; flex: 0 0 calc(50% - .3rem) !important; min-width: calc(50% - .3rem) !important; }
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"]:not(:has([data-testid="stMetric"], .stMarkdown)) { display: none; }
+    [data-testid="stMetric"] { padding: 10px 12px; }
+    [data-testid="stMetricValue"] { font-size: 1.15rem; }
+    [data-testid="stMetricLabel"] p { font-size: .74rem; }
+    div[class*="st-key-snap_"] { padding: 10px 12px 12px; }
+    .ss-card { padding: 14px 16px; }
+    [data-testid="stMarkdownContainer"] table td, [data-testid="stMarkdownContainer"] table th { min-width: 10.5rem; padding: 9px 12px; font-size: .85rem; }
+    [data-testid="stMarkdownContainer"] table td:first-child, [data-testid="stMarkdownContainer"] table th:first-child {
+        min-width: 7.5rem; font-weight: 600; box-shadow: 1px 0 0 color-mix(in srgb, var(--ss-border) 90%, transparent); }
+    /* pill rows scroll sideways like app chips */
+    [data-testid="stRadioGroup"][aria-orientation="horizontal"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+        -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+    [data-testid="stRadioGroup"][aria-orientation="horizontal"]::-webkit-scrollbar { display: none; }
+    [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"] { flex: 0 0 auto; padding: 5px 12px; }
+    [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"] p { white-space: nowrap; }
+    .ss-hero2 { padding: 1.6rem .4rem 1rem; border-radius: 22px; }
+    .ss-logo { width: 54px; height: 54px; }
+    .ss-wordmark { font-size: 2.7rem; }
+    .ss-brand { gap: .7rem; }
+    .ss-tagline { font-size: .95rem; }
+    .ss-team { font-size: .8rem; }
+    .ss-blob { width: 220px; height: 220px; }
+    .ss-tape-item { padding: .45rem 1rem; font-size: .8rem; }
+  }
+"""
+
+
 def inject_css():
     t = T()
+    hue = _hue_shift(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"])["primary2"])
     st.markdown(f"""
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap');
       :root {{ --ss-primary: {t['primary']}; --ss-primary2: {t['primary2']}; --ss-bg: {t['bg']}; --ss-card: {t['card']};
                --ss-side: {t['side']}; --ss-border: {t['border']}; --ss-text: {t['text']}; --ss-muted: {t['muted']};
                --ss-chip: {t['chip']}; --ss-hero1: {t['hero1']}; }}
-      .stApp {{ background-color: var(--ss-bg); }}
-      html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label {{ font-family: 'Inter', 'Segoe UI', sans-serif; }}
-      h1, h2, h3, h4 {{ font-family: 'Poppins', 'Inter', sans-serif !important; }}
-      [data-testid="stHeader"] {{ background: transparent; }}
-      [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"] {{ display: none; }}
-      h1, h2, h3 {{ color: var(--ss-primary) !important; letter-spacing: -0.01em; }}
-      [data-testid="stSidebar"] {{ background: var(--ss-side); border-right: 1px solid var(--ss-border); }}
-      [data-testid="stMetric"] {{ background: var(--ss-card); border: 1px solid var(--ss-border); border-radius: 12px;
-                                  padding: 12px 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }}
-      [data-testid="stMetricLabel"] p {{ font-weight: 600; color: var(--ss-muted); }}
-      [data-testid="stMetricValue"] {{ font-size: 1.45rem; font-weight: 650; }}
-      [data-testid="stMetricValue"] > div {{ overflow: visible; text-overflow: clip; white-space: normal; }}
-      [data-testid="stExpander"] {{ background: var(--ss-card); border-radius: 10px; }}
-      .ss-card {{ background: var(--ss-card); border: 1px solid var(--ss-border); border-radius: 14px; padding: 18px 20px;
-                  box-shadow: 0 1px 3px rgba(0,0,0,0.06); height: 100%; color: var(--ss-text); }}
-      .ss-card h4 {{ margin: 0 0 6px 0; color: var(--ss-primary); font-size: 1.05rem; }}
-      .ss-muted {{ color: var(--ss-muted); }}
-      .ss-pill {{ display:inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem;
-                  background: var(--ss-chip); color: var(--ss-primary); margin-right: 6px; }}
-      .ss-hero {{ padding: 1.6rem 1.8rem; border-radius: 16px; color: white;
-                  background: linear-gradient(120deg, var(--ss-hero1) 0%, var(--ss-primary2) 100%); }}
-      [data-testid="stHeaderActionElements"], .stMarkdown a.anchor-link, h1 a[href^="#"], h2 a[href^="#"],
-      h3 a[href^="#"], h4 a[href^="#"] {{ display: none !important; }}
-      [data-testid="stPageLink"] a {{ background: var(--ss-chip); border-radius: 10px; padding: 6px 12px; font-weight: 600; }}
-      footer {{ visibility: hidden; }}
+      {_BASE_CSS}
       /* recolour Streamlit's built-in blue widget accents to the theme colour (greys and text unaffected) */
-      [data-testid="stMultiSelectTagsContainer"] span[role="group"] > span {{ background-color: #2F6DB5 !important; color: #fff !important; }}
-      [data-testid="stSlider"], [data-testid="stRadio"], [data-testid="stCheckbox"], [data-testid="stToggle"],
-      [data-testid="stMultiSelectTagsContainer"] {{ filter: hue-rotate({_hue_shift(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"])["primary2"]):.0f}deg); }}
-      /* clickable stock cards (Market snapshot, index lists) */
-      div[class*="st-key-snap_"] {{ background: var(--ss-card); border: 1px solid var(--ss-border); border-radius: 12px;
-                                    padding: 10px 14px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); gap: 0 !important; }}
-      div[class*="st-key-snap_"] [data-testid="stMetric"] {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
-      div[class*="st-key-snap_"] button {{ padding: 0 !important; min-height: 0 !important; justify-content: flex-start; }}
-      div[class*="st-key-snap_"] button p, div[class*="st-key-lnk_"] button p {{ font-weight: 600; color: var(--ss-primary2); text-align: left; }}
-      div[class*="st-key-snap_"] button:hover p, div[class*="st-key-lnk_"] button:hover p {{ text-decoration: underline; }}
-      div[class*="st-key-lnk_"] button {{ padding: 0 !important; min-height: 0 !important; }}
-      a {{ color: var(--ss-primary2); }}
+      [data-testid="stMultiSelectTagsContainer"] span[role="group"] > span {{ background-color: #2F6DB5 !important; color: #fff !important;
+          border-radius: 999px !important; }}
+      [data-testid="stSlider"], [data-testid="stRadioGroup"][aria-orientation="vertical"], [data-testid="stCheckbox"],
+      [data-testid="stToggle"], [data-testid="stMultiSelectTagsContainer"] {{ filter: hue-rotate({hue:.0f}deg); }}
     </style>
     """, unsafe_allow_html=True)
 
@@ -353,15 +585,18 @@ def style(fig: go.Figure, height: int = 420, y_title: str | None = None, x_title
           movable: bool = True):
     """House style for every chart. Time charts become movable: drag to pan, range buttons, a slider."""
     t = T()
+    mobile = is_mobile()
+    if mobile:                                   # phones: shorter charts, no range slider (see end of function)
+        height = max(260, int(height * 0.72))
     timey = movable and _is_time_axis(fig)
     single = not getattr(fig, "_grid_ref", None) or len(fig._grid_ref) == 1
     fig.update_layout(
-        height=height + (60 if timey and single else 0), margin=dict(l=10, r=10, t=50, b=10),
+        height=height + (60 if timey and single and not mobile else 0), margin=dict(l=10, r=10, t=50, b=10),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="top", y=-0.22 if x_title else -0.1, x=0),
         template="plotly_dark" if is_dark() else "plotly_white", paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor=t["card"], font=dict(family=FONT, color=t["text"]),
-        title_font=dict(color=t["primary"], size=16),
+        title_font=dict(color=t["primary"], size=14 if mobile else 16, family="'Plus Jakarta Sans', " + FONT),
         hoverlabel=dict(bgcolor=t["card"], font_color=t["text"]),
     )
     fig.update_xaxes(showgrid=False, title=x_title, linecolor=t["border"])
@@ -386,6 +621,13 @@ def style(fig: go.Figure, height: int = 420, y_title: str | None = None, x_title
                 ),
                 legend=dict(orientation="h", yanchor="top", y=-0.32 if x_title else -0.25, x=0),
             )
+    if mobile:
+        # no range slider and no drag-to-pan: a swipe on a phone should scroll the page, not move the chart
+        fig.update_layout(dragmode=False, margin=dict(l=4, r=4, t=70 if timey and single else 44, b=4),
+                          legend=dict(orientation="h", yanchor="top", y=-0.26 if x_title else -0.16, x=0,
+                                      font=dict(size=10)))
+        fig.update_xaxes(rangeslider_visible=False, fixedrange=True)
+        fig.update_yaxes(fixedrange=True)
     return fig
 
 
@@ -400,11 +642,11 @@ def line_chart(df: pd.DataFrame, title: str, y_title: str, pct: bool = False):
     return style(fig, y_title=y_title)
 
 
-def download_csv(df: pd.DataFrame, filename: str, label: str = "⬇️ Download as CSV"):
+def download_csv(df: pd.DataFrame, filename: str, label: str = "Download as CSV"):
     """Download button for any results table (tickers replaced by names)."""
     out = df.rename(index=lambda t: name(t) if isinstance(t, str) else t)
     st.download_button(label, out.to_csv().encode("utf-8"), file_name=filename,
-                       mime="text/csv", key=f"dl_{filename}")
+                       mime="text/csv", key=f"dl_{filename}", icon=":material/download:")
 
 
 def fmt_table(df: pd.DataFrame, digits: int = 2):

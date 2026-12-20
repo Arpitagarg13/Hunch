@@ -43,7 +43,7 @@ def _link_list(df: pd.DataFrame, key: str):
 
 
 def render():
-    header("📊 Market Indices", "How the market's big indices did today — and every company inside them.")
+    header("Market Indices", "How the market's big indices did today — and every company inside them.")
 
     goto = st.session_state.pop("goto_index", None)
     if goto in INDICES:
@@ -52,8 +52,8 @@ def render():
     idx_name, members = INDICES[idx]
 
     if st.session_state.get("offline_mode", False):
-        st.info("This page needs live prices for every company in the index. Switch off **Offline mode** in the "
-                "sidebar to load it.")
+        st.info("This page needs live prices for every company in the index. Switch off **Offline mode** in "
+                "**Settings** (bottom of the sidebar) to load it.")
         footer()
         return
     try:
@@ -108,7 +108,7 @@ def render():
         st.plotly_chart(fig, width="stretch")
 
     # ---------- Heatmap ----------
-    st.subheader(f"🗺️ Every {idx_name} company today")
+    st.subheader(f"Every {idx_name} company today")
     caps = get_caps(tuple(tbl["Ticker"]))
     tbl["Market cap"] = tbl["Ticker"].map(caps)
     sized = tbl["Market cap"].notna().sum() >= 0.8 * len(tbl)
@@ -143,14 +143,14 @@ def render():
     # ---------- Gainers / losers ----------
     g, l = st.columns(2)
     with g:
-        st.markdown("#### 🚀 Top 5 gainers")
+        st.markdown("#### Top 5 gainers")
         _link_list(tbl.nlargest(5, "Change %"), "gain")
     with l:
-        st.markdown("#### 📉 Top 5 losers")
+        st.markdown("#### Top 5 losers")
         _link_list(tbl.nsmallest(5, "Change %"), "lose")
 
     # ---------- Full table ----------
-    st.subheader("📋 All companies")
+    st.subheader("All companies")
     show = tbl.sort_values("Change %", ascending=False)[["Company", "Sector", "Price", "Change", "Change %", "Ticker"]]
     show = show.reset_index(drop=True)
     ev = st.dataframe(
@@ -158,8 +158,8 @@ def render():
         .map(lambda v: f"color:{UP if v > 0 else DOWN if v < 0 else 'inherit'};font-weight:600",
              subset=["Change", "Change %"]),
         width="stretch", hide_index=True, on_select="rerun", selection_mode="single-row",
-        column_config={"Ticker": None}, key=f"idx_table_{idx}")
-    st.caption("👆 Click any row to open that company's profile.")
+        column_config={"Ticker": None, "Company": st.column_config.TextColumn("Company", pinned=True)}, key=f"idx_table_{idx}")
+    st.caption(":material/touch_app: Click any row to open that company's profile.")
     rows = ev.selection.rows if ev and hasattr(ev, "selection") else []
     if rows:
         go_company(show.iloc[rows[0]]["Ticker"])

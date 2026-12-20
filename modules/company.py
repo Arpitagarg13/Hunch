@@ -72,7 +72,7 @@ def _fmt_cr(x):
 
 
 def render():
-    header("🏢 Company Profile", "Everything you need to know about a company before investing.")
+    header("Company Profile", "Everything you need to know about a company before investing.")
     close, volume = data_or_stop()
     S = stocks()
     offline = st.session_state.get("offline_mode", False)
@@ -102,8 +102,8 @@ def render():
             st.stop()
         close, volume = c2, v2
     if t not in S:
-        st.caption(f"ℹ️ {name(t)} isn't in your sidebar list, so the other pages won't include it. "
-                   "Add it from **➕ Add any NSE stock** to analyse it everywhere.")
+        st.caption(f":material/info: {name(t)} isn't in your watchlist, so the other pages won't include it. "
+                   "Add it from **Add any NSE stock** to analyse it everywhere.")
     info = {} if offline else get_info(t)
     prof = co.profile(t, info)
     px = close[t].dropna()
@@ -114,11 +114,11 @@ def render():
     yr = px.tail(252)
     st.markdown(
         f"<div class='ss-card'><div style='display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px'>"
-        f"<div><div style='font-size:1.7rem;font-weight:700;color:{PRIMARY}'>{prof['name'] or name(t)}</div>"
+        f"<div><div style='font-family:var(--ss-head);font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:{PRIMARY}'>{prof['name'] or name(t)}</div>"
         f"<span class='ss-pill'>{t}</span>"
         + (f"<span class='ss-pill'>{prof['sector']}</span>" if prof['sector'] else "")
         + (f"<span class='ss-pill'>{prof['industry']}</span>" if prof['industry'] else "")
-        + f"</div><div style='text-align:right'><div style='font-size:2rem;font-weight:700'>₹{last:,.2f}</div>"
+        + f"</div><div style='text-align:right'><div style='font-family:var(--ss-head);font-size:2rem;font-weight:800;letter-spacing:-.02em'>₹{last:,.2f}</div>"
         f"<div style='color:{'#008a17' if last >= prev else '#c0392b'};font-weight:600'>"
         f"{'▲' if last >= prev else '▼'} {last - prev:+,.2f} ({last / prev - 1:+.2%}) on {px.index[-1]:%d %b %Y}</div>"
         f"</div></div></div>", unsafe_allow_html=True)
@@ -179,15 +179,15 @@ def render():
         else:
             st.write(f"We couldn't find a description for {name(t)} right now"
                      + (" — switch off Offline mode to look it up online." if offline else "."))
-            st.markdown(f"🔎 [Search {name(t)} on Wikipedia](https://en.wikipedia.org/w/index.php?search="
+            st.markdown(f":material/search: [Search {name(t)} on Wikipedia](https://en.wikipedia.org/w/index.php?search="
                         f"{quote_plus(name(t))})")
-        facts = [f"📍 **Headquarters:** {prof['hq']}" if prof["hq"] else None,
-                 f"👥 **Employees:** {prof['employees']:,}" if isinstance(prof.get("employees"), (int, float)) else None]
+        facts = [f":material/location_on: **Headquarters:** {prof['hq']}" if prof["hq"] else None,
+                 f":material/groups: **Employees:** {prof['employees']:,}" if isinstance(prof.get("employees"), (int, float)) else None]
         facts = [f for f in facts if f]
         if facts:
             st.markdown("  \n".join(facts))
         if prof["website"]:
-            st.markdown(f"🌐 [{prof['website']}]({prof['website']})")
+            st.markdown(f":material/language: [{prof['website']}]({prof['website']})")
     with a2:
         st.subheader("Our 1-line take")
         r1 = px.iloc[-1] / px.iloc[-min(len(px), 253)] - 1
@@ -277,7 +277,7 @@ def render():
                     "Annual financial statements aren't available right now.")
 
     # ---------- News ----------
-    st.subheader("📰 Latest news")
+    st.subheader("Latest news")
     news = [] if offline else get_news(t)
     if news:
         for item in news:

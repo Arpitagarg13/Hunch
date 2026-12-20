@@ -25,7 +25,7 @@ def run_vol(series: pd.Series, horizon: int):
 
 
 def render():
-    header("🔮 Forecasts", "Where could the price go next month, and how bumpy might the ride be? "
+    header("Forecasts", "Where could the price go next month, and how bumpy might the ride be? "
            "Built with ARMA/ARIMA (price) and ARCH/GARCH (volatility) models.")
     close, _ = data_or_stop()
     S = stocks()
@@ -117,7 +117,7 @@ def render():
 
     # ---------- Technical ----------
     if show_technical():
-        with technical("🔬 ARMA / ARIMA diagnostics (Box–Jenkins)"):
+        with technical("ARMA / ARIMA diagnostics (Box–Jenkins)"):
             st.markdown(f"**Stationarity (ADF):** log price p = {st_res['price_p']:.3f} "
                         f"({'stationary' if st_res['price_p'] < 0.05 else 'non-stationary → difference once, d = 1'}); "
                         f"returns p = {st_res['return_p']:.3f} (stationary).")
@@ -137,6 +137,6 @@ def render():
             st.markdown(f"**ARIMA on log price:** ARIMA{arima['order']} with drift · Ljung–Box(10) p = "
                         f"{arima['ljungbox_p']:.3f}")
             st.text(arima["summary"])
-        with technical("🔬 Best ARCH/GARCH model output"):
+        with technical("Best ARCH/GARCH model output"):
             st.text(vol["summary"])
     footer()

@@ -26,7 +26,7 @@ def run_all(close, volume, tickers, test_share, rf, cost):
 
 
 def render():
-    header("🔮 ML Stock Predictor",
+    header("ML Stock Predictor",
            "Can machine learning predict whether a share price will rise **tomorrow**? "
            "Logistic Regression, Decision Tree and Random Forest, tested on unseen recent data.")
     close, volume = data_or_stop()

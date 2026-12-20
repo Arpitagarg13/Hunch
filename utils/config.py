@@ -149,43 +149,43 @@ STOCK_UNIVERSE.update({k: v for k, v in BASKET_NAMES.items() if k not in STOCK_U
 
 _B = lambda *s: [f"{x}.NS" for x in s]
 PRESETS = {
-    # 🏦 Banks & finance
-    "🏦 Banks · Large private": _B("HDFCBANK", "ICICIBANK", "KOTAKBANK", "AXISBANK", "INDUSINDBK"),
-    "🏦 Banks · Mid-size private": _B("BANDHANBNK", "FEDERALBNK", "IDFCFIRSTB", "RBLBANK", "YESBANK", "CUB"),
-    "🏦 Banks · Public sector": _B("SBIN", "BANKBARODA", "PNB", "CANBK", "UNIONBANK", "INDIANB", "BANKINDIA", "MAHABANK"),
-    "🏦 Banks · Small finance": _B("AUBANK", "UJJIVANSFB", "EQUITASBNK", "JSFB", "SURYODAY", "UTKARSHBNK"),
-    "💰 Finance · NBFCs": _B("BAJFINANCE", "BAJAJFINSV", "SHRIRAMFIN", "CHOLAFIN", "MUTHOOTFIN", "JIOFIN", "SBICARD", "LICHSGFIN"),
-    "💰 Finance · Insurance": _B("SBILIFE", "HDFCLIFE", "ICICIPRULI", "LICI", "ICICIGI", "STARHEALTH", "NIACL", "GICRE"),
-    "💰 Finance · Exchanges & AMCs": _B("BSE", "MCX", "CDSL", "CAMS", "ANGELONE", "HDFCAMC", "NAM-INDIA", "KFINTECH"),
-    # 💻 Technology
-    "💻 IT · Large caps": _B("TCS", "INFY", "HCLTECH", "WIPRO", "TECHM", "LTIM"),
-    "💻 IT · Mid caps": _B("PERSISTENT", "COFORGE", "MPHASIS", "KPITTECH", "OFSS", "TATAELXSI", "LTTS", "HEXT"),
-    "💻 IT · Small caps": _B("CYIENT", "SONATSOFTW", "BSOFT", "ZENSARTECH", "MASTEK", "INTELLECT", "HAPPSTMNDS", "NEWGEN"),
-    "💻 Internet & new-age": _B("ETERNAL", "SWIGGY", "NYKAA", "PAYTM", "POLICYBZR", "NAUKRI"),
-    "📡 Telecom": _B("BHARTIARTL", "IDEA", "INDUSTOWER", "TATACOMM", "HFCL", "TEJASNET"),
-    # 🛒 Consumer
-    "🛒 FMCG · Large caps": _B("HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "TATACONSUM", "GODREJCP", "DABUR", "VBL"),
-    "🛒 FMCG · Mid caps": _B("MARICO", "COLPAL", "EMAMILTD", "PATANJALI", "RADICO", "UBL", "JYOTHYLAB", "BIKAJI"),
-    "🛒 Consumer durables": _B("HAVELLS", "VOLTAS", "DIXON", "CROMPTON", "BLUESTARCO", "WHIRLPOOL", "POLYCAB"),
-    "🛒 Retail & lifestyle": _B("TRENT", "DMART", "TITAN", "KALYANKJIL", "PAGEIND", "BATAINDIA", "METROBRAND", "VMART"),
-    # 💊 Healthcare
-    "💊 Pharma · Large caps": _B("SUNPHARMA", "CIPLA", "DRREDDY", "DIVISLAB", "TORNTPHARM", "ZYDUSLIFE", "LUPIN", "MANKIND"),
-    "💊 Pharma · Mid caps": _B("AUROPHARMA", "ALKEM", "GLENMARK", "BIOCON", "IPCALAB", "LAURUSLABS", "AJANTPHARM", "GRANULES"),
-    "💊 Hospitals & diagnostics": _B("APOLLOHOSP", "MAXHEALTH", "FORTIS", "NH", "MEDANTA", "KIMS", "RAINBOW", "METROPOLIS"),
-    # 🏭 Industry
-    "🚗 Auto · Vehicle makers": _B("MARUTI", "M&M", "TMPV", "TMCV", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR"),
-    "🚗 Auto · Components": _B("BOSCHLTD", "MOTHERSON", "BHARATFORG", "UNOMINDA", "SONACOMS", "EXIDEIND", "MRF", "APOLLOTYRE"),
-    "🏭 Capital goods & defence": _B("LT", "BEL", "HAL", "SIEMENS", "ABB", "BHEL", "CGPOWER", "MAZDOCK"),
-    "🏠 Real estate · Large caps": _B("DLF", "LODHA", "GODREJPROP", "OBEROIRLTY", "PRESTIGE", "PHOENIXLTD"),
-    "🏠 Real estate · Mid & small caps": _B("BRIGADE", "SOBHA", "SUNTECK", "MAHLIFE", "ANANTRAJ", "KOLTEPATIL"),
-    "🧱 Cement": _B("ULTRACEMCO", "SHREECEM", "AMBUJACEM", "ACC", "DALBHARAT", "JKCEMENT", "RAMCOCEM", "GRASIM"),
-    "⛏️ Metals & mining": _B("TATASTEEL", "JSWSTEEL", "HINDALCO", "VEDL", "JINDALSTEL", "SAIL", "NMDC", "HINDZINC"),
-    "🧪 Chemicals": _B("PIDILITIND", "SRF", "DEEPAKNTR", "AARTIIND", "NAVINFLUOR", "TATACHEM", "PIIND", "UPL"),
-    # ⚡ Energy
-    "🛢️ Oil & gas": _B("RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO", "GAIL", "OIL", "PETRONET"),
-    "⚡ Power & utilities": _B("NTPC", "POWERGRID", "TATAPOWER", "ADANIPOWER", "ADANIGREEN", "JSWENERGY", "NHPC", "TORNTPOWER"),
-    # 📈 Market
-    "📈 Nifty heavyweights": _B("RELIANCE", "HDFCBANK", "TCS", "INFY", "ICICIBANK", "BHARTIARTL", "ITC", "LT"),
+    # Banks & finance
+    "Banks · Large private": _B("HDFCBANK", "ICICIBANK", "KOTAKBANK", "AXISBANK", "INDUSINDBK"),
+    "Banks · Mid-size private": _B("BANDHANBNK", "FEDERALBNK", "IDFCFIRSTB", "RBLBANK", "YESBANK", "CUB"),
+    "Banks · Public sector": _B("SBIN", "BANKBARODA", "PNB", "CANBK", "UNIONBANK", "INDIANB", "BANKINDIA", "MAHABANK"),
+    "Banks · Small finance": _B("AUBANK", "UJJIVANSFB", "EQUITASBNK", "JSFB", "SURYODAY", "UTKARSHBNK"),
+    "Finance · NBFCs": _B("BAJFINANCE", "BAJAJFINSV", "SHRIRAMFIN", "CHOLAFIN", "MUTHOOTFIN", "JIOFIN", "SBICARD", "LICHSGFIN"),
+    "Finance · Insurance": _B("SBILIFE", "HDFCLIFE", "ICICIPRULI", "LICI", "ICICIGI", "STARHEALTH", "NIACL", "GICRE"),
+    "Finance · Exchanges & AMCs": _B("BSE", "MCX", "CDSL", "CAMS", "ANGELONE", "HDFCAMC", "NAM-INDIA", "KFINTECH"),
+    # Technology
+    "IT · Large caps": _B("TCS", "INFY", "HCLTECH", "WIPRO", "TECHM", "LTIM"),
+    "IT · Mid caps": _B("PERSISTENT", "COFORGE", "MPHASIS", "KPITTECH", "OFSS", "TATAELXSI", "LTTS", "HEXT"),
+    "IT · Small caps": _B("CYIENT", "SONATSOFTW", "BSOFT", "ZENSARTECH", "MASTEK", "INTELLECT", "HAPPSTMNDS", "NEWGEN"),
+    "Internet & new-age": _B("ETERNAL", "SWIGGY", "NYKAA", "PAYTM", "POLICYBZR", "NAUKRI"),
+    "Telecom": _B("BHARTIARTL", "IDEA", "INDUSTOWER", "TATACOMM", "HFCL", "TEJASNET"),
+    # Consumer
+    "FMCG · Large caps": _B("HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "TATACONSUM", "GODREJCP", "DABUR", "VBL"),
+    "FMCG · Mid caps": _B("MARICO", "COLPAL", "EMAMILTD", "PATANJALI", "RADICO", "UBL", "JYOTHYLAB", "BIKAJI"),
+    "Consumer durables": _B("HAVELLS", "VOLTAS", "DIXON", "CROMPTON", "BLUESTARCO", "WHIRLPOOL", "POLYCAB"),
+    "Retail & lifestyle": _B("TRENT", "DMART", "TITAN", "KALYANKJIL", "PAGEIND", "BATAINDIA", "METROBRAND", "VMART"),
+    # Healthcare
+    "Pharma · Large caps": _B("SUNPHARMA", "CIPLA", "DRREDDY", "DIVISLAB", "TORNTPHARM", "ZYDUSLIFE", "LUPIN", "MANKIND"),
+    "Pharma · Mid caps": _B("AUROPHARMA", "ALKEM", "GLENMARK", "BIOCON", "IPCALAB", "LAURUSLABS", "AJANTPHARM", "GRANULES"),
+    "Hospitals & diagnostics": _B("APOLLOHOSP", "MAXHEALTH", "FORTIS", "NH", "MEDANTA", "KIMS", "RAINBOW", "METROPOLIS"),
+    # Industry
+    "Auto · Vehicle makers": _B("MARUTI", "M&M", "TMPV", "TMCV", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR"),
+    "Auto · Components": _B("BOSCHLTD", "MOTHERSON", "BHARATFORG", "UNOMINDA", "SONACOMS", "EXIDEIND", "MRF", "APOLLOTYRE"),
+    "Capital goods & defence": _B("LT", "BEL", "HAL", "SIEMENS", "ABB", "BHEL", "CGPOWER", "MAZDOCK"),
+    "Real estate · Large caps": _B("DLF", "LODHA", "GODREJPROP", "OBEROIRLTY", "PRESTIGE", "PHOENIXLTD"),
+    "Real estate · Mid & small caps": _B("BRIGADE", "SOBHA", "SUNTECK", "MAHLIFE", "ANANTRAJ", "KOLTEPATIL"),
+    "Cement": _B("ULTRACEMCO", "SHREECEM", "AMBUJACEM", "ACC", "DALBHARAT", "JKCEMENT", "RAMCOCEM", "GRASIM"),
+    "Metals & mining": _B("TATASTEEL", "JSWSTEEL", "HINDALCO", "VEDL", "JINDALSTEL", "SAIL", "NMDC", "HINDZINC"),
+    "Chemicals": _B("PIDILITIND", "SRF", "DEEPAKNTR", "AARTIIND", "NAVINFLUOR", "TATACHEM", "PIIND", "UPL"),
+    # Energy
+    "Oil & gas": _B("RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO", "GAIL", "OIL", "PETRONET"),
+    "Power & utilities": _B("NTPC", "POWERGRID", "TATAPOWER", "ADANIPOWER", "ADANIGREEN", "JSWENERGY", "NHPC", "TORNTPOWER"),
+    # Market
+    "Nifty heavyweights": _B("RELIANCE", "HDFCBANK", "TCS", "INFY", "ICICIBANK", "BHARTIARTL", "ITC", "LT"),
 }
 assert all(len(v) <= MAX_STOCKS for v in PRESETS.values()), "A basket has more stocks than MAX_STOCKS"
 

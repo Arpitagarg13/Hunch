@@ -20,7 +20,7 @@ def _risk_level(vol):
 
 
 def render():
-    header("⚖️ Risk & Returns", "How much each stock has earned — and how bumpy the ride has been.")
+    header("Risk & Returns", "How much each stock has earned — and how bumpy the ride has been.")
     close, volume = data_or_stop()
     S = stocks()
 
@@ -53,7 +53,7 @@ def render():
                f"(Sharpe {m.loc[best, 'Sharpe Ratio']:.2f}). Sharpe above 0.5 is good; below 0 means the stock "
                "did worse than a risk-free deposit.")
     download_csv(m, f"risk_return_{label.split()[0]}.csv")
-    with st.expander("ℹ️ What do these terms mean?"):
+    with st.expander("What do these terms mean?", icon=":material/help:"):
         st.markdown(
             "- **Volatility** – how much the price swings in a year. Higher = riskier.\n"
             "- **Sharpe ratio** – extra return earned for each unit of risk (above a safe deposit).\n"

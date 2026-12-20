@@ -16,7 +16,7 @@ from utils import algo_engine as ae
 
 
 def render():
-    header("🚦 Trading Signals",
+    header("Trading Signals",
            "What do classic trading rules (moving averages, MACD, RSI) say today — and would they "
            "have beaten simply buying and holding?")
     close, volume = data_or_stop()
@@ -30,7 +30,7 @@ def render():
         label, years = window_selector("algo_win", "1 Year")
     with c2:
         rf = rf_input("algo_rf")
-    with st.expander("⚙️ Strategy settings", expanded=False):
+    with st.expander("Strategy settings", expanded=False, icon=":material/tune:"):
         p1, p2, p3, p4, p5, p6 = st.columns(6)
         fast = p1.number_input("Fast MA", 5, 50, 12)
         slow = p2.number_input("Slow MA", 10, 200, 26)

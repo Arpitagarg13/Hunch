@@ -47,7 +47,7 @@ def render():
         c1, c2, c3 = st.columns([1, 1.2, 1])
         with c2:
             st.image(str(LOGO), width="stretch")
-    header(f"👥 About {APP_NAME}", "Who built this app, how it works and where the data comes from.")
+    header(f"About {APP_NAME}", "Who built this app, how it works and where the data comes from.")
 
     st.markdown(f"""<div class='ss-card'>
     <h4>Our mission</h4>

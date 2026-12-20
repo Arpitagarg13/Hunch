@@ -27,7 +27,7 @@ def run_ardl(data: pd.DataFrame, bank: str, factors: tuple, years: int, maxlag: 
 
 
 def render():
-    header("🌐 Macro Impact",
+    header("Macro Impact",
            "How does a company's share price react to the market, the rupee, oil prices and investor fear? "
            "Measured with an ARDL (Autoregressive Distributed Lag) model on **1-year** and **5-year** data.")
     close, _ = data_or_stop()
@@ -54,7 +54,7 @@ def render():
                "partly explain a stock with itself.")
 
     if show_technical():
-      with technical("🔬 Model specification"):
+      with technical("Model specification"):
         st.latex(r"\ln P_t = c + \sum_{i=1}^{p}\phi_i \ln P_{t-i} + \sum_{k}\sum_{j=0}^{q_k}\beta_{kj}\ln X_{k,t-j} + \varepsilon_t")
         st.latex(r"\Delta\ln P_t = c + \alpha\,(\ln P_{t-1} - \theta' \ln X_{t-1}) + \sum \gamma_i \Delta\ln P_{t-i} + \sum \delta_{kj}\Delta\ln X_{k,t-j} + \varepsilon_t")
         st.markdown("- **δ** (short-run): immediate elasticity of the stock price to a factor change.\n"
@@ -69,7 +69,7 @@ def render():
     if (adf["Order of integration"] == "I(2)?").any():
         st.warning("A series looks I(2) — ARDL bounds testing is not valid for it; drop that factor.")
     if show_technical():
-        with technical("🔬 Stationarity check (ADF unit-root tests)"):
+        with technical("Stationarity check (ADF unit-root tests)"):
             st.dataframe(adf.style.format({c: "{:.3f}" for c in adf.columns if c != "Order of integration"}),
                          width="stretch")
             st.caption("ARDL bounds testing needs every series to be I(0) or I(1), never I(2).")
@@ -123,10 +123,10 @@ def render():
               "5% critical I(0) / I(1)": f"{s['bounds_I0']:.2f} / {s['bounds_I1']:.2f}",
               "Conclusion": s["verdict"]}
         for lab, s in res.items()}).astype(str)
-    download_csv(summary, f"ardl_summary_{name(bank).replace(' ', '_')}.csv", "⬇️ Download ARDL summary (CSV)")
+    download_csv(summary, f"ardl_summary_{name(bank).replace(' ', '_')}.csv", "Download ARDL summary (CSV)")
 
     if show_technical():
-        with technical("🔬 ARDL bounds test, long-run and short-run coefficients"):
+        with technical("ARDL bounds test, long-run and short-run coefficients"):
             st.dataframe(summary, width="stretch")
             c1, c2 = st.columns(2)
             lr = pd.DataFrame({lab: s["long_run"] for lab, s in res.items()})
