@@ -81,7 +81,10 @@ def render():
         "| Macro Impact | How stocks react to the market, rupee, oil and fear | ARDL bounds test, Koyck lag, Granger causality |\n"
         "| Trading Signals | What classic trading rules say today | SMA crossover, MACD, RSI, volume; out-of-sample test |\n"
         "| ML Predictor | Can machine learning call tomorrow's move? | Logistic regression, decision tree, random forest |\n"
-        "| Investor Advice | One score and a recommendation per stock | Weighted multi-factor scorecard |")
+        "| Investor Advice | One score and a recommendation per stock | Weighted multi-factor scorecard |\n"
+        "| What If I Had Invested | What a lump sum or monthly SIP would be worth today | CAGR, XIRR |\n"
+        "| Sector View | Your sector mix and each stock vs its sector index | Relative return, beta, correlation |\n"
+        "| Rule Backtester | Test your own buy/sell rule on history | Moving averages, RSI, MACD, stops; lag-correct backtest |")
 
     st.subheader("Data sources")
     st.markdown("- **Prices, company details and news:** Yahoo Finance (via `yfinance`), updated daily\n"

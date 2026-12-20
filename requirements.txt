@@ -9,3 +9,4 @@ arch>=6.3
 scikit-learn>=1.4
 matplotlib>=3.8
 requests>=2.31
+fpdf2>=2.8

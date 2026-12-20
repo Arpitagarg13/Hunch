@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
+from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
                             rf_input, show_technical, stocks, style, technical, window_selector)
 from utils.data import slice_window
 from utils import algo_engine as ae
@@ -18,7 +18,7 @@ from utils import algo_engine as ae
 def render():
     header("Trading Signals",
            "What do classic trading rules (moving averages, MACD, RSI) say today — and would they "
-           "have beaten simply buying and holding?")
+           "have beaten simply buying and holding?", page="signals")
     close, volume = data_or_stop()
     BANKS = stocks()
 
@@ -124,6 +124,7 @@ def render():
     for lvl in (rsi_low, rsi_high):
         fig.add_hline(y=lvl, line=dict(color=NEUTRAL, dash="dash", width=1), row=3, col=1)
     st.plotly_chart(style(fig, 720), width="stretch")
+    explain("signals_rule")
 
     fig = go.Figure()
     for k, v in curves.items():
@@ -134,6 +135,7 @@ def render():
                              line=dict(color=ink(), width=2, dash="dot")))
     fig.update_layout(title=f"{name(bank)} — growth of ₹1 by strategy ({label})")
     st.plotly_chart(style(fig, 440, "Value of ₹1"), width="stretch")
+    explain("signals_equity")
     st.dataframe(table.style.format(precision=2).highlight_max(subset=["Sharpe Ratio"], color="#d6ecff"),
                  width="stretch")
     download_csv(table, f"algo_{name(bank).replace(' ', '_')}_strategies.csv")
@@ -153,6 +155,7 @@ def render():
                              line=dict(color=ink(), width=2, dash="dot")))
     fig.update_layout(title="Algo portfolio vs passive equal-weight portfolio")
     st.plotly_chart(style(fig, 400, "Value of ₹1"), width="stretch")
+    explain("signals_portfolio")
     comp = pd.DataFrame({
         "Algo portfolio": ae.performance(algo_port, pd.Series(1, index=algo_port.index), rf),
         "Equal-weight buy & hold": ae.performance(bh_port, pd.Series(1, index=bh_port.index), rf),
@@ -199,6 +202,7 @@ def render():
                              line=dict(color=ink(), width=2, dash="dot")))
     fig.update_layout(title=f"Test period from {pd.Timestamp(split):%d-%b-%Y}: growth of ₹1")
     st.plotly_chart(style(fig, 380, "Value of ₹1"), width="stretch")
+    explain("signals_oos")
     oos_comp = pd.DataFrame({
         "Algo portfolio (out of sample)": ae.performance(oa, pd.Series(1, index=oa.index), rf),
         "Equal-weight buy & hold": ae.performance(ob, pd.Series(1, index=ob.index), rf),

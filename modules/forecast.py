@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (color, data_or_stop, download_csv, footer, header, ink, name, show_technical,
+from modules.common import (explain, color, data_or_stop, download_csv, footer, header, ink, name, show_technical,
                             stocks, style, technical, window_selector)
 from utils.data import slice_window
 from utils import forecast_engine as fe
@@ -26,7 +26,7 @@ def run_vol(series: pd.Series, horizon: int):
 
 def render():
     header("Forecasts", "Where could the price go next month, and how bumpy might the ride be? "
-           "Built with ARMA/ARIMA (price) and ARCH/GARCH (volatility) models.")
+           "Built with ARMA/ARIMA (price) and ARCH/GARCH (volatility) models.", page="forecasts")
     close, _ = data_or_stop()
     S = stocks()
     c1, c2, c3 = st.columns([1.3, 2, 1])
@@ -74,6 +74,7 @@ def render():
                              line=dict(color=ink(), width=2, dash="dash"), hovertemplate="₹%{y:,.2f}"))
     fig.update_layout(title=f"{name(t)} — ARIMA{arima['order']} price forecast")
     st.plotly_chart(style(fig, 450, "₹"), width="stretch")
+    explain("forecast_price")
     download_csv(fc.round(2), f"price_forecast_{name(t).replace(' ', '_')}.csv")
 
     # ---------- Volatility ----------
@@ -89,6 +90,7 @@ def render():
                   annotation_text="long-run average", annotation_position="top left")
     fig.update_layout(title="Daily volatility (annualised, %) from the best ARCH/GARCH model")
     v1.plotly_chart(style(fig, 400, "Volatility (%)"), width="stretch")
+    explain("forecast_vol")
     best = vol["table"].loc[vol["best"]]
     with v2:
         st.markdown(f"**Best model (lowest AIC): {vol['best']}**")

@@ -8,27 +8,45 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
+from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
                             rf_input, show_technical, stocks, style, technical)
 from utils import stock_ml_engine as sme
 
 MODEL_COLORS = {"Logistic Regression": "#257de0", "Decision Tree": "#f47230", "Random Forest": "#00b894"}
 
 
-@st.cache_data(show_spinner="Training the models for your stocks…")
+_ML_FACTORS = ["^NSEI", "INR=X", "BZ=F", "^INDIAVIX"]
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def run_one(close_t, volume_t, t, test_share, rf, cost):
+    """Train and test the models for one stock. Cached per stock, so adding a stock trains only that one."""
+    r = sme.run(close_t, volume_t, t, test_share, rf, cost)
+    out = {k: v for k, v in r.items() if k != "models"}
+    out["models"] = {m: {k: v for k, v in d.items() if k != "model"} for m, d in r["models"].items()}
+    return out
+
+
 def run_all(close, volume, tickers, test_share, rf, cost):
+    """Same results as training every stock in one go: each stock only uses its own prices and the market factors."""
     out = {}
-    for t in tickers:
-        r = sme.run(close, volume, t, test_share, rf, cost)
-        out[t] = {k: v for k, v in r.items() if k != "models"}
-        out[t]["models"] = {m: {k: v for k, v in d.items() if k != "model"} for m, d in r["models"].items()}
+    bar = None
+    for i, t in enumerate(tickers):
+        cols = [t] + [c for c in _ML_FACTORS if c in close]
+        args = (close[cols], volume[[t]] if t in volume else volume[[]], t, test_share, rf, cost)
+        if bar is None:
+            bar = st.progress(0.0, text=f"Training models for {name(t)} (1 of {len(tickers)})…")
+        bar.progress(i / len(tickers), text=f"Training models for {name(t)} ({i + 1} of {len(tickers)})…")
+        out[t] = run_one(*args)
+    if bar is not None:
+        bar.empty()
     return out
 
 
 def render():
     header("ML Stock Predictor",
            "Can machine learning predict whether a share price will rise **tomorrow**? "
-           "Logistic Regression, Decision Tree and Random Forest, tested on unseen recent data.")
+           "Logistic Regression, Decision Tree and Random Forest, tested on unseen recent data.", page="ml")
     close, volume = data_or_stop()
 
     # ============================================================
@@ -100,6 +118,8 @@ def render():
     fig = go.Figure(go.Bar(x=imp.values, y=imp.index, orientation="h", marker_color=BANK_COLORS[bank]))
     fig.update_layout(title="Random Forest — most useful features", hovermode="closest")
     c2.plotly_chart(style(fig, 400), width="stretch")
+    explain("ml_equity")
+    explain("ml_features")
 
     # --- Tomorrow's call ---
     st.subheader("3 · Model view for the next trading day")

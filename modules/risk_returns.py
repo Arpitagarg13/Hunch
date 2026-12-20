@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (NEUTRAL, color, data_or_stop, download_csv, fmt_table, footer, header,
+from modules.common import (explain, NEUTRAL, color, data_or_stop, download_csv, fmt_table, footer, header,
                             line_chart, name, rf_input, show_technical, stocks, style, technical,
                             window_selector)
 from utils.config import EVENTS, MARKET_INDEX
@@ -20,7 +20,7 @@ def _risk_level(vol):
 
 
 def render():
-    header("Risk & Returns", "How much each stock has earned — and how bumpy the ride has been.")
+    header("Risk & Returns", "How much each stock has earned — and how bumpy the ride has been.", page="risk")
     close, volume = data_or_stop()
     S = stocks()
 
@@ -67,6 +67,7 @@ def render():
     # ---------- Growth chart ----------
     st.plotly_chart(line_chart(prices / prices.iloc[0] * 100,
                                f"Growth of ₹100 invested ({label.lower()})", "Value (₹)"), width="stretch")
+    explain("risk_growth")
 
     # ---------- Risk vs return scatter ----------
     fig = go.Figure()
@@ -77,11 +78,13 @@ def render():
     fig.update_layout(title="Risk vs return — top-left is best (more return, less risk)", hovermode="closest",
                       showlegend=False)
     st.plotly_chart(style(fig, 420, "Return per year (%)", "Volatility (%)"), width="stretch")
+    explain("risk_scatter")
 
     # ---------- Rolling volatility ----------
     st.subheader("How risky has each stock been over time?")
     st.plotly_chart(line_chart(rets.rolling(30).std() * np.sqrt(252), "30-day volatility (annualised)",
                                "Volatility (%)", pct=True), width="stretch")
+    explain("risk_rolling")
 
     # ---------- Rolling beta & correlation ----------
     st.subheader("Do these stocks move with the market — and with each other?")
@@ -103,6 +106,7 @@ def render():
             fig.add_vline(x=pd.Timestamp(d), line=dict(color="rgba(128,128,128,0.4)", dash="dash"))
     fig.update_layout(title=f"Average {win}-day correlation between your stocks (dashed = major events)")
     rb2.plotly_chart(style(fig, 420, "Correlation"), width="stretch")
+    explain("risk_rollcorr")
     st.caption("Beta above 1 = the stock amplifies market moves. When correlation rises (often during shocks), "
                "owning several of these stocks protects you less, exactly when you need it most.")
 
@@ -111,4 +115,5 @@ def render():
                                colorscale="RdBu_r", text=corr.round(2).values, texttemplate="%{text}"))
     fig.update_layout(title="How closely the stocks move together (1 = identical, 0 = unrelated)")
     st.plotly_chart(style(fig, 420), width="stretch")
+    explain("risk_corr")
     footer()

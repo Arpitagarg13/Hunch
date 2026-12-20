@@ -183,3 +183,20 @@ def fetch_track_record(ticker: str):
         return out if not out.empty else None
     except Exception:
         return None
+
+
+def fetch_actions(ticker: str):
+    """Dividends (₹ per share) and stock splits from Yahoo Finance; None if unavailable."""
+    try:
+        import pandas as pd
+        import yfinance as yf
+        a = yf.Ticker(ticker).actions
+        if a is None or a.empty:
+            return None
+        a = a.copy()
+        a.index = pd.to_datetime(a.index).tz_localize(None)
+        cols = [c for c in ("Dividends", "Stock Splits") if c in a]
+        a = a[cols]
+        return a[(a != 0).any(axis=1)]
+    except Exception:
+        return None

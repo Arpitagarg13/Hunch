@@ -8,8 +8,9 @@ import plotly.graph_objects as go
 import streamlit as st
 import streamlit.components.v1 as components
 
-from modules.common import (T, color, data_or_stop, download_csv, footer, go_company, go_index, is_mobile, name, PRIMARY,
+from modules.common import (explain, key_terms, T, color, data_or_stop, download_csv, footer, go_company, go_index, is_mobile, name, PRIMARY,
                             stocks, style)
+from utils import report as rpt
 from utils.config import APP_NAME, APP_TAGLINE, GROUP_MEMBERS
 
 PERIODS = {"1 Month": 21, "3 Months": 63, "6 Months": 126, "1 Year": 252, "3 Years": 756, "5 Years": 1260}
@@ -128,6 +129,7 @@ def render():
         hero(close, S)
 
     # ---------- Today's prices ----------
+    key_terms("home")
     st.subheader("Market snapshot")
     strip = {**S, "^NSEI": "Nifty 50", "^NSEBANK": "Nifty Bank"}
     items = [(t, n) for t, n in strip.items() if t in close and close[t].dropna().size > 1]
@@ -178,6 +180,7 @@ def render():
     fig.add_hline(y=100, line=dict(color="#9aa3ad", dash="dot", width=1))
     fig.update_layout(title=f"Value of ₹100 invested {period.lower()} ago")
     st.plotly_chart(style(fig, 430, "₹"), width="stretch")
+    explain("home_growth")
 
     show = perf.copy()
     show["Volatility, 1Y (%)"] = vol
@@ -187,11 +190,21 @@ def render():
                  .background_gradient(cmap="RdYlGn", subset=list(PERIODS), vmin=-40, vmax=40),
                  width="stretch")
     st.caption("Returns over each period (price change). Green = gained, red = lost.")
-    download_csv(show, "market_snapshot_returns.csv")
+    with st.container(horizontal=True, gap="small"):
+        download_csv(show, "market_snapshot_returns.csv")
+        st.download_button(
+            "Download PDF report", lambda: rpt.watchlist_report(
+                dict(S), close, perf, vol,
+                [("Best performer · 1Y", f"{name(best)} {perf.loc[best, '1 Year']:+.1f}%"),
+                 ("Weakest performer · 1Y", f"{name(worst)} {perf.loc[worst, '1 Year']:+.1f}%"),
+                 ("Most stable", f"{name(calm)} {vol[calm]:.1f}%")]),
+            file_name="Hunch_watchlist_report.pdf", mime="application/pdf", icon=":material/picture_as_pdf:",
+            on_click="ignore", key="pdf_watchlist")
 
     # ---------- Animated replay ----------
     st.subheader("Watch the race")
     race_chart(close, S)
+    explain("home_race")
 
     # ---------- Guide ----------
     st.subheader("How to use this app")

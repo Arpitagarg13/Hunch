@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, name, show_technical,
+from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, name, show_technical,
                             stocks, style, technical)
 from utils.config import FACTORS
 from utils.data import aligned_factors, simple_returns, slice_window
@@ -29,7 +29,7 @@ def run_ardl(data: pd.DataFrame, bank: str, factors: tuple, years: int, maxlag: 
 def render():
     header("Macro Impact",
            "How does a company's share price react to the market, the rupee, oil prices and investor fear? "
-           "Measured with an ARDL (Autoregressive Distributed Lag) model on **1-year** and **5-year** data.")
+           "Measured with an ARDL (Autoregressive Distributed Lag) model on **1-year** and **5-year** data.", page="macro")
     close, _ = data_or_stop()
     S = stocks()
     data = aligned_factors(close, S)
@@ -100,6 +100,7 @@ def render():
                           barmode="group", bargap=0.3, hovermode="closest")
         fig.add_hline(y=0, line=dict(color="#9aa3ad", width=1))
         st.plotly_chart(style(fig, 400, "% change in share price"), width="stretch")
+        explain("macro_bars")
         five = sens[(sens["Window"] == "5 Years") & (sens["p-value"] < 0.05)]
         if not five.empty:
             lines = [f"- When **{r['Factor']}** moves 1%, {name(bank)} typically moves **{r['Effect of a 1% move (%)']:+.2f}%** the same day."
@@ -163,6 +164,7 @@ def render():
                            marker_color=BANK_COLORS[bank]))
     fig.update_layout(title=f"Geometrically declining lag weights β₀·λᵏ  (β₀ = {k['b0']:.3f}, R² = {k['r2']:.3f}, DW = {k['dw']:.2f})")
     kc2.plotly_chart(style(fig, 360, "Weight"), width="stretch")
+    explain("ardl_koyck")
     kc2.caption("Koyck: yₜ = a(1−λ) + β₀xₜ + λyₜ₋₁. Mean lag = λ/(1−λ); median lag = −ln2/lnλ. "
                 "A λ near 1 means past values of X keep influencing the price for a long time. "
                 "Note: DW is biased towards 2 when a lagged dependent variable is included.")

@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (BANK_COLORS, data_or_stop, download_csv, footer, header, ink, line_chart, name,
+from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, line_chart, name,
                             NEUTRAL, rf_input, show_technical, stocks, style, technical, window_selector)
 from utils.config import EVENTS, MARKET_INDEX
 from utils.data import bank_prices, simple_returns, slice_window
@@ -29,7 +29,7 @@ def pie(w, tickers, title, height=300):
 def render():
     header("Portfolio Builder",
            "How should you split your money across your chosen stocks? Compare the safest mix, the best "
-           "risk-reward mix and your own.")
+           "risk-reward mix and your own.", page="portfolio")
     close, _ = data_or_stop()
     S = stocks()
 
@@ -80,6 +80,7 @@ def render():
         col.markdown(f"<div style='text-align:center'>Return <b>{r_:.1%}</b> · Risk <b>{v_:.1%}</b><br>"
                      f"Sharpe <b>{s_:.2f}</b></div>", unsafe_allow_html=True)
     st.caption(f"Based on {label.lower()} of daily prices. Return and risk are per year; Sharpe = return per unit of risk.")
+    explain("portfolio_pies")
 
     weights = pd.DataFrame(ports, index=[name(t) for t in tickers]).T * 100
     stats = pd.DataFrame({k: dict(zip(["Annual Return (%)", "Annual Volatility (%)", "Sharpe"],
@@ -154,6 +155,7 @@ def render():
                                  marker=dict(symbol=sym, size=16, color=ink(), line=dict(color="white", width=2))))
     fig.update_layout(title="Risk–return space and efficient frontier", hovermode="closest")
     st.plotly_chart(style(fig, 520, "Annual return (%)", "Annual volatility (%)"), width="stretch")
+    explain("portfolio_frontier")
 
     # --- Weights & risk contribution ---
     st.subheader("Where does the risk come from?")
@@ -166,6 +168,7 @@ def render():
     fig.add_trace(go.Bar(x=[name(t) for t in tickers], y=rc * 100, name="Share of risk", marker_color=NEUTRAL))
     fig.update_layout(title=f"{friendly[sel]}: share of money vs share of risk", barmode="group", bargap=0.3)
     st.plotly_chart(style(fig, 380, "%"), width="stretch")
+    explain("portfolio_risk")
     st.caption("A stock whose grey bar is taller than its coloured bar adds more risk than its share of money.")
 
     # --- Backtest of the portfolios ---
@@ -184,6 +187,7 @@ def render():
             fig.add_vline(x=pd.Timestamp(d), line=dict(color="rgba(128,128,128,0.4)", dash="dash"))
     fig.update_layout(title="Growth of ₹1 (dashed lines = economic events)")
     st.plotly_chart(style(fig, 420, "Value of ₹1"), width="stretch")
+    explain("portfolio_history")
     hist_tab = pe.metrics_table(port_rets.dropna(), rf)
     hist_tab.index = [friendly.get(i, i) for i in hist_tab.index]
     st.dataframe(hist_tab[["Annualised Return (%)", "Annualised Volatility (%)", "Sharpe Ratio",

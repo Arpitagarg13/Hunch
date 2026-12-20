@@ -12,6 +12,8 @@ import streamlit as st
 from utils.config import (APP_NAME, DEFAULT_STOCKS, GROUP_MEMBERS, GROUP_NAME, MAX_STOCKS, PRESETS, RISK_FREE,
                           SCHOOL, STOCK_UNIVERSE, WINDOWS, INDEX_NAMES)
 from utils.data import load_data
+from utils.glossary import CHART_NOTES, GLOSSARY, PAGE_TERMS
+from urllib.parse import quote
 
 # ============================================================
 # ########## MAKE CHANGES HERE: COLOURS ##########
@@ -229,6 +231,8 @@ def settings_menu(themes: dict):
         st.selectbox("Theme", list(themes), key="ui_theme",
                      help="Colour style of the app. Dark mode follows your device setting, or switch it "
                           "from the ⋮ menu (top right) → Settings.")
+        st.toggle("Explain charts", key="explain_charts",
+                  help="Show a short plain-language note under each chart: what it shows and how to read it.")
         st.toggle("Show technical details", key="show_technical",
                   help="Reveal model diagnostics, regression output and full statistics (for analysts).")
         st.toggle("Offline mode (use saved data)", key="offline_mode",
@@ -236,6 +240,69 @@ def settings_menu(themes: dict):
         if st.button("Refresh market data", icon=":material/refresh:", width="stretch"):
             st.cache_data.clear()
             st.rerun()
+
+
+def share_link() -> str:
+    """Address of the current page, including the chosen stocks (?stocks=) and company (&co=)."""
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(st.context.url or "")
+        origin = f"{u.scheme}://{u.netloc}" if u.netloc else ""
+    except Exception:
+        origin = ""
+    origin = origin or "https://hunch-nmims.streamlit.app"
+    base = f"{origin}/{st.session_state.get('_current_page', '')}"
+    params = "&".join(f"{k}={quote(str(v), safe=',')}" for k, v in st.query_params.to_dict().items() if v)
+    return base + (f"?{params}" if params else "")
+
+
+def share_menu(slot=None):
+    """Sidebar "Share" popover: a copyable link that reopens this exact view, plus one-tap share buttons.
+    Pass a sidebar container (`slot`) reserved earlier, so it can be drawn after the page has set its address."""
+    with (slot or st.sidebar).popover("Share", icon=":material/share:", width="stretch", key="share_pop"):
+        url = share_link()
+        st.markdown("**Share this view**  \n<span class='ss-muted' style='font-size:.85rem'>The link opens this page "
+                    "with the same stocks selected.</span>", unsafe_allow_html=True)
+        st.code(url, language=None, wrap_lines=True)
+        text = quote(f"Check out these stocks on {APP_NAME}: {url}")
+        with st.container(horizontal=True, gap="small"):
+            st.link_button("WhatsApp", f"https://wa.me/?text={text}", icon=":material/chat:")
+            st.link_button("LinkedIn", f"https://www.linkedin.com/sharing/share-offsite/?url={quote(url, safe='')}",
+                           icon=":material/work:")
+            st.link_button("X", f"https://twitter.com/intent/tweet?text={text}", icon=":material/tag:")
+            st.link_button("Email", f"mailto:?subject={quote(APP_NAME + ' stock analysis')}&body={text}",
+                           icon=":material/mail:")
+
+
+def explain(key: str):
+    """Plain-language note under a chart, shown when "Explain charts" is on in Settings."""
+    note = CHART_NOTES.get(key)
+    if note and st.session_state.get("explain_charts", False):
+        st.markdown(f"<div class='ss-explain'><b>How to read this</b>{note}</div>", unsafe_allow_html=True)
+
+
+def key_terms(page: str):
+    """Small "Key terms" popover with plain-English meanings of the words used on this page."""
+    terms = [t for t in PAGE_TERMS.get(page, []) if t in GLOSSARY]
+    if not terms:
+        return
+    with st.popover("Key terms", icon=":material/menu_book:", key=f"terms_{page}"):
+        st.markdown("\n".join(f"**{t}** — {GLOSSARY[t]}  \n" for t in terms))
+        st.caption("Turn on **Explain charts** in Settings for a note under every chart.")
+
+
+def empty_state(title: str, text: str = "", icon: str = "inbox"):
+    """Friendly placeholder card for 'nothing to show here' moments."""
+    st.markdown(f"<div class='ss-empty'><span class='ss-empty-ico material-symbols-rounded'>{icon}</span>"
+                f"<div class='ss-empty-title'>{title}</div><div class='ss-empty-text'>{text}</div></div>",
+                unsafe_allow_html=True)
+
+
+def skeleton(cards: int = 4, chart: bool = True) -> str:
+    """Shimmering placeholder cards. Fades in only after a short delay, so fast (cached) loads don't flicker."""
+    row = "".join("<div class='ss-skel ss-skel-card'></div>" for _ in range(cards))
+    return (f"<div class='ss-skel-wrap'><div class='ss-skel-row'>{row}</div>"
+            + ("<div class='ss-skel ss-skel-chart'></div>" if chart else "") + "</div>")
 
 
 def show_technical() -> bool:
@@ -259,11 +326,15 @@ def data_or_stop():
     """Load prices for the selected stocks; stop the page cleanly on failure."""
     offline = st.session_state.get("offline_mode", False)
     sel = tuple(stocks())
+    holder = st.empty()
+    holder.markdown(skeleton(), unsafe_allow_html=True)
     try:
         close, volume, source, missing = get_data(sel, prefer_live=not offline)
     except Exception as exc:
+        holder.empty()
         st.error(f"Market data could not be loaded right now: {exc}")
         st.stop()
+    holder.empty()
     if missing:
         st.warning("No price data found for: " + ", ".join(name(t) for t in missing)
                    + ". Check the symbol, or switch off Offline mode to fetch it live.")
@@ -419,6 +490,31 @@ _BASE_CSS = """
   .ss-watch-head b { font-family: var(--ss-head); font-size: 1rem; color: var(--ss-text); letter-spacing: -.01em; }
   .ss-watch-head span { font-size: .72rem; font-weight: 600; color: var(--ss-muted); }
   .st-key-settings_pop button { justify-content: flex-start; border-radius: var(--ss-radius-sm); }
+
+  /* ---------- Explain notes, empty states, skeletons ---------- */
+  .ss-explain { margin: -4px 0 10px; padding: 10px 14px; border-radius: var(--ss-radius-sm); font-size: .88rem; line-height: 1.5;
+      background: color-mix(in srgb, var(--ss-chip) 70%, transparent); border-left: 3px solid var(--ss-primary2); color: var(--ss-text); }
+  .ss-explain b { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ss-primary);
+      margin-bottom: 2px; }
+  .ss-empty { text-align: center; padding: 34px 20px; border-radius: var(--ss-radius); background: var(--ss-glass);
+      border: 1px dashed color-mix(in srgb, var(--ss-border) 100%, transparent); }
+  .ss-empty-ico { font-family: 'Material Symbols Rounded'; font-size: 40px; line-height: 1; color: var(--ss-primary2); opacity: .8;
+      display: inline-block; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; white-space: nowrap;
+      -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; }
+  .ss-empty-title { font-family: var(--ss-head); font-weight: 700; font-size: 1.08rem; margin-top: 8px; color: var(--ss-text); }
+  .ss-empty-text { color: var(--ss-muted); font-size: .9rem; margin-top: 4px; max-width: 520px; margin-inline: auto; }
+  .ss-skel-wrap { opacity: 0; animation: ss-skel-in .3s ease .35s forwards; }
+  .ss-skel-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .ss-skel { border-radius: var(--ss-radius); border: 1px solid color-mix(in srgb, var(--ss-border) 70%, transparent);
+      background: linear-gradient(100deg, var(--ss-card) 30%, color-mix(in srgb, var(--ss-chip) 80%, var(--ss-card)) 50%, var(--ss-card) 70%);
+      background-size: 300% 100%; animation: ss-shimmer 1.4s linear infinite; }
+  .ss-skel-card { height: 92px; }
+  .ss-skel-chart { height: 300px; }
+  @keyframes ss-skel-in { to { opacity: 1; } }
+  @keyframes ss-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  [data-testid="stSpinner"] { border-radius: 999px; padding: 6px 14px; background: var(--ss-glass); width: fit-content;
+      border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent); }
+  [data-testid="stPopover"] button { border-radius: 999px; }
 
   /* ---------- Home "How to use" step cards: equal height, action pinned to the bottom ---------- */
   [data-testid="stHorizontalBlock"]:has([class*="st-key-guide_"]) { align-items: stretch; }
@@ -668,11 +764,14 @@ def reveal_js():
         components.html(_REVEAL_JS, height=0)
 
 
-def header(title: str, subtitle: str = ""):
+def header(title: str, subtitle: str = "", page: str | None = None):
     st.title(title)
     if subtitle:
         st.markdown(f"<div class='ss-muted' style='font-size:1.05rem;margin-top:-6px'>{subtitle}</div>",
                     unsafe_allow_html=True)
+    if page:
+        key_terms(page)
+    if subtitle or page:
         st.write("")
 
 

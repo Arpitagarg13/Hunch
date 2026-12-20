@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import T, download_csv, footer, go_company, header, is_dark, style
+from modules.common import explain, empty_state, T, download_csv, footer, go_company, header, is_dark, style
 from utils import index_data
 from utils.config import INDICES
 
@@ -52,8 +52,8 @@ def render():
     idx_name, members = INDICES[idx]
 
     if st.session_state.get("offline_mode", False):
-        st.info("This page needs live prices for every company in the index. Switch off **Offline mode** in "
-                "**Settings** (bottom of the sidebar) to load it.")
+        empty_state("This page needs live prices", "Switch off Offline mode in Settings (bottom of the sidebar) to load "
+                    "today's prices for every company in the index.", "cloud_off")
         footer()
         return
     try:
@@ -106,6 +106,7 @@ def render():
         fig = style(fig, 320, movable=False)
         fig.update_layout(dragmode="pan")
         st.plotly_chart(fig, width="stretch")
+        explain("index_intraday")
 
     # ---------- Heatmap ----------
     st.subheader(f"Every {idx_name} company today")
@@ -136,6 +137,7 @@ def render():
     fig = style(fig, 560 if len(tbl) > 20 else 420, movable=False)
     fig.update_layout(margin=dict(l=4, r=4, t=10, b=4), hovermode="closest")
     st.plotly_chart(fig, width="stretch")
+    explain("index_heatmap")
     st.caption(("Tile size = company size (market cap). " if sized else "")
                + "Green = up today, red = down, darker = bigger move. Grouped by sector — click a sector to zoom in, "
                  "click the top bar to zoom back out.")

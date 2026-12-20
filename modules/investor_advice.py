@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import (color, data_or_stop, download_csv, footer, header, name, rf_input,
+from modules.common import (explain, color, data_or_stop, download_csv, footer, header, name, rf_input,
                             show_technical, stocks, style, technical)
 from utils.data import bank_prices, simple_returns, slice_window
 from utils import algo_engine as ae
@@ -62,7 +62,7 @@ def scorecard(close, volume, tickers, rf):
 
 def render():
     header("Investor Advice",
-           "We combine everything the app has measured into one score per stock — and explain it in plain words.")
+           "We combine everything the app has measured into one score per stock — and explain it in plain words.", page="advice")
     close, volume = data_or_stop()
     S = stocks()
     rf = rf_input("adv_rf")
@@ -85,6 +85,7 @@ def render():
                       yaxis=dict(autorange="reversed"))
     fig.update_xaxes(range=[0, 110])
     st.plotly_chart(style(fig, 80 + 55 * n, None, "Score (0–100)"), width="stretch")
+    explain("advice_score")
 
     # ---------- Recommendation table ----------
     rec = pd.DataFrame({
