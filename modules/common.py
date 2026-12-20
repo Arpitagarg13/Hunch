@@ -493,14 +493,11 @@ _BASE_CSS = """
   .ss-tape-item + .ss-tape-item { border-left: 1px solid color-mix(in srgb, var(--ss-border) 80%, transparent); }
   @keyframes ss-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-  /* ---------- Scroll reveal: fade in when entering the screen, fade out when leaving (both directions) ----------
-     The script in reveal_js() adds .ss-reveal to cards, tables and charts and toggles .ss-in as they cross the screen.
-     Nothing is hidden unless that script ran, so content never stays invisible. */
-  .ss-reveal { opacity: 0; transform: translate3d(0, 32px, 0) scale(.98);
-               transition: opacity .7s cubic-bezier(.22,.61,.36,1), transform .7s cubic-bezier(.22,.61,.36,1);
-               will-change: opacity, transform; }
-  .ss-reveal.ss-above { transform: translate3d(0, -32px, 0) scale(.98); }
-  .ss-reveal.ss-in { opacity: 1; transform: none; }
+  /* ---------- Scroll fade: tied to the scroll position, in both directions ----------
+     The script in reveal_js() marks cards, tables, charts and headings with .ss-reveal and, on every scroll frame, sets
+     their opacity and offset from where they sit on screen: they fade in while rising from the bottom edge and
+     fade out while sliding off the top. Nothing is hidden unless that script ran. */
+  .ss-reveal { will-change: opacity, transform; transition: none !important; }
 
   /* Reduce Motion (OS setting): calm the purely decorative effects only. The ticker tape and the scroll
      fades are part of the design, so they keep running (the tape a little slower, the fades shorter). */
@@ -509,7 +506,6 @@ _BASE_CSS = """
     .ss-logo .ss-draw { animation: none !important; stroke-dashoffset: 0; }
     .ss-wordmark { background-position: 0 0; }
     .ss-tape-track { animation-duration: calc(var(--ss-tape-dur, 30s) * 1.4); }
-    .ss-reveal { transition-duration: .45s; }
   }
 
   /* ---------- Touch devices: let swipes scroll the page, not pan/zoom the chart ---------- */
@@ -581,8 +577,8 @@ def inject_css():
     reveal_js()
 
 
-# Scroll reveal. Works on every browser (iOS Safari included): an IntersectionObserver marks cards, tables
-# and charts as they enter or leave the screen, and the CSS (.ss-reveal / .ss-in) fades them in and out.
+# Scroll fade. Works on every browser (iOS Safari included): a small script marks cards, tables
+# and charts and, on every scroll frame, fades them by their position: in from the bottom edge, out at the top.
 # A MutationObserver picks up elements Streamlit adds on later reruns. Installed once per browser tab.
 _REVEAL_JS = """
 <script>
@@ -593,24 +589,59 @@ _REVEAL_JS = """
   w.__ssReveal = true;
   var doc = w.document;
   var SEL = '[data-testid="stMetric"], .ss-card, div[class*="st-key-snap_"], div[class*="st-key-guide_"], ' +
-            '[data-testid="stPlotlyChart"], ' +
+            '[data-testid="stPlotlyChart"], [data-testid="stHeading"], ' +
             '[data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stMarkdownContainer"] table, ' +
             '[data-testid="stImage"], [data-testid="stExpander"], [data-testid="stAlert"]';
-  var io = new w.IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      var el = e.target;
-      if (e.isIntersecting) { el.classList.remove('ss-above'); el.classList.add('ss-in'); }
-      else { el.classList.remove('ss-in'); el.classList.toggle('ss-above', e.boundingClientRect.top < 0); }
+  var els = [];
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function scroller() {
+    var c = doc.querySelector('[data-testid="stMain"]') || doc.querySelector('[data-testid="stAppViewContainer"]');
+    for (var n = c; n && n !== doc.body; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(w.getComputedStyle(n).overflowY)) return n;
+    }
+    return doc.scrollingElement || doc.documentElement;
+  }
+  function update() {
+    var vh = w.innerHeight || doc.documentElement.clientHeight;
+    var sc = scroller();
+    var below = Math.max(0, sc.scrollHeight - sc.scrollTop - sc.clientHeight);   // scroll left downwards
+    var above = Math.max(0, sc.scrollTop);                                         // scroll left upwards
+    var zone = Math.max(90, vh * 0.28);            // how far (px) an element travels while it fades
+    var top = 56;                                  // under Streamlit's top bar
+    els = els.filter(function (el) { return el.isConnected; });
+    els.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.height === 0) return;
+      var z = Math.min(zone, Math.max(60, r.height * 0.75));
+      // near the ends of the page, shrink the fade distance so everything is fully shown at the very top/bottom
+      var zin = Math.min(z, vh - r.top + below), zout = Math.min(z, r.bottom - top + above);
+      var pin = zin <= 0 ? 1 : clamp((vh - r.top) / zin);         // 0 = top edge at the bottom of the screen
+      var pout = zout <= 0 ? 1 : clamp((r.bottom - top) / zout);  // 0 = bottom edge at the top of the screen
+      var p = Math.min(pin, pout);
+      var e = 1 - Math.pow(1 - p, 2);              // ease-out
+      var dy = (1 - e) * (pin <= pout ? 46 : -46);
+      el.style.opacity = e.toFixed(3);
+      el.style.transform = p >= 1 ? '' : 'translate3d(0,' + dy.toFixed(1) + 'px,0) scale(' + (0.94 + 0.06 * e).toFixed(4) + ')';
     });
-  }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+  }
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    w.requestAnimationFrame(function () { ticking = false; update(); });
+  }
+  doc.addEventListener('scroll', onScroll, { capture: true, passive: true });   // catches Streamlit's inner scroller
+  w.addEventListener('resize', onScroll, { passive: true });
+  var ro = w.ResizeObserver ? new w.ResizeObserver(onScroll) : null;   // charts finishing drawing shift the layout
   function scan() {
     doc.querySelectorAll(SEL).forEach(function (el) {
       if (el.__ssSeen || el.closest('[data-testid="stSidebar"]')) return;
       if (el.parentElement && el.parentElement.closest('.ss-reveal')) return;   // animate the outer card only
       el.__ssSeen = true;
       el.classList.add('ss-reveal');
-      io.observe(el);
+      els.push(el);
+      if (ro) ro.observe(el);
     });
+    update();
   }
   scan();
   var pending = false;
