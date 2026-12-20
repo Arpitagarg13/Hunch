@@ -92,11 +92,15 @@ def ink() -> str:
 # ----------------------------------------------------------------------------
 # Stock selection (shared by every page through session state)
 # ----------------------------------------------------------------------------
+# NSE symbols that changed, so old links and typed symbols still work
+_RENAMED = {"LTIM.NS": "LTM.NS"}
+
+
 def _clean_ticker(t: str) -> str:
     t = t.strip().upper()
     if t and not re.search(r"[.^=]", t):
         t += ".NS"                       # plain NSE symbol -> Yahoo ticker
-    return t
+    return _RENAMED.get(t, t)
 
 
 def stocks() -> dict:

@@ -246,7 +246,7 @@ _SHORT = {
     "NAM-INDIA": "Nippon Life India Asset Management runs Nippon India Mutual Fund and is majority-owned by Japan's Nippon Life.",
     "KFINTECH": "KFin Technologies provides registrar and record-keeping services to mutual funds and listed companies.",
     # Technology
-    "LTIM": "LTIMindtree is a large IT services company from the Larsen & Toubro group, formed by merging L&T Infotech and Mindtree.",
+    "LTM": "LTM (formerly LTIMindtree) is a large IT services company from the Larsen & Toubro group, formed by merging L&T Infotech and Mindtree.",
     "PERSISTENT": "Persistent Systems is a mid-sized IT company focused on software product engineering and digital services.",
     "COFORGE": "Coforge is an IT services company serving banking, insurance and travel clients.",
     "MPHASIS": "Mphasis is an IT services company with a strong focus on banking and financial-services clients.",

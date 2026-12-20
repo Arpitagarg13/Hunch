@@ -91,7 +91,7 @@ BASKET_NAMES = {
     "ANGELONE.NS": "Angel One", "HDFCAMC.NS": "HDFC AMC", "NAM-INDIA.NS": "Nippon Life India AMC",
     "KFINTECH.NS": "KFin Technologies",
     # Technology
-    "TECHM.NS": "Tech Mahindra", "LTIM.NS": "LTIMindtree", "PERSISTENT.NS": "Persistent Systems",
+    "TECHM.NS": "Tech Mahindra", "LTM.NS": "LTM (LTIMindtree)", "PERSISTENT.NS": "Persistent Systems",
     "COFORGE.NS": "Coforge", "MPHASIS.NS": "Mphasis", "KPITTECH.NS": "KPIT Technologies",
     "OFSS.NS": "Oracle Financial Services", "TATAELXSI.NS": "Tata Elxsi", "LTTS.NS": "L&T Technology Services",
     "HEXT.NS": "Hexaware Technologies", "CYIENT.NS": "Cyient", "SONATSOFTW.NS": "Sonata Software",
@@ -158,7 +158,7 @@ PRESETS = {
     "Finance · Insurance": _B("SBILIFE", "HDFCLIFE", "ICICIPRULI", "LICI", "ICICIGI", "STARHEALTH", "NIACL", "GICRE"),
     "Finance · Exchanges & AMCs": _B("BSE", "MCX", "CDSL", "CAMS", "ANGELONE", "HDFCAMC", "NAM-INDIA", "KFINTECH"),
     # Technology
-    "IT · Large caps": _B("TCS", "INFY", "HCLTECH", "WIPRO", "TECHM", "LTIM"),
+    "IT · Large caps": _B("TCS", "INFY", "HCLTECH", "WIPRO", "TECHM", "LTM"),
     "IT · Mid caps": _B("PERSISTENT", "COFORGE", "MPHASIS", "KPITTECH", "OFSS", "TATAELXSI", "LTTS", "HEXT"),
     "IT · Small caps": _B("CYIENT", "SONATSOFTW", "BSOFT", "ZENSARTECH", "MASTEK", "INTELLECT", "HAPPSTMNDS", "NEWGEN"),
     "Internet & new-age": _B("ETERNAL", "SWIGGY", "NYKAA", "PAYTM", "POLICYBZR", "NAUKRI"),
