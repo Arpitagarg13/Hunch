@@ -541,7 +541,9 @@ _BASE_CSS = """
     [data-testid="stMarkdownContainer"] table td:first-child, [data-testid="stMarkdownContainer"] table th:first-child {
         min-width: 7.5rem; font-weight: 600; box-shadow: 1px 0 0 color-mix(in srgb, var(--ss-border) 90%, transparent); }
     /* pill rows scroll sideways like app chips */
-    [data-testid="stRadioGroup"][aria-orientation="horizontal"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    /* position: relative keeps the hidden radio inputs inside this scroller; without it they poke out to the
+       right and make the whole page scroll sideways */
+    [data-testid="stRadioGroup"][aria-orientation="horizontal"] { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
         -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
     [data-testid="stRadioGroup"][aria-orientation="horizontal"]::-webkit-scrollbar { display: none; }
     [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"] { flex: 0 0 auto; padding: 5px 12px; }
