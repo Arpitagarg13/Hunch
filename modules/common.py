@@ -583,8 +583,12 @@ def inject_css():
 _REVEAL_JS = """
 <script>
 (function () {
-  var w = window.parent && window.parent.document ? window.parent : window;
-  try { w.document; } catch (e) { w = window; }
+  // Find the window that holds the app: this one (st.html), or the parent when run from a component iframe.
+  // Never assume the parent: on Streamlit Cloud the whole app sits inside a frame of the streamlit.app page.
+  var APP = '[data-testid="stApp"]', w = window;
+  if (!document.querySelector(APP)) {
+    try { if (window.parent.document.querySelector(APP)) w = window.parent; } catch (e) {}
+  }
   if (w.__ssReveal) return;
   w.__ssReveal = true;
   var doc = w.document;
