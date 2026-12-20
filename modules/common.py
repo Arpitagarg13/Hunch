@@ -586,6 +586,14 @@ _BASE_CSS = """
   .ss-logo { width: 78px; height: 78px; filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--ss-primary2) 45%, transparent)); }
   .ss-logo .ss-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ss-draw 1.1s cubic-bezier(.65,0,.35,1) .25s forwards; }
   .ss-logo .ss-draw.head { animation-delay: 1.15s; animation-duration: .45s; }
+  /* small logo (sidebar + collapsed header): the SVG animates itself; lift a little on hover */
+  img[data-testid="stSidebarLogo"], img[data-testid="stHeaderLogo"] { transition: transform .25s ease, filter .25s ease; }
+  @media (hover: hover) {
+    img[data-testid="stSidebarLogo"]:hover, img[data-testid="stHeaderLogo"]:hover {
+      transform: translateY(-2px) scale(1.04);
+      filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--ss-primary2) 40%, transparent));
+    }
+  }
   @keyframes ss-draw { to { stroke-dashoffset: 0; } }
   .ss-wordmark { font-family: var(--ss-head); font-size: 3.8rem; font-weight: 800; line-height: 1; letter-spacing: -.045em; padding: .05em 0;
                  background: linear-gradient(100deg, var(--ss-primary) 0%, var(--ss-primary) 35%, var(--ss-primary2) 45%,
@@ -625,6 +633,7 @@ _BASE_CSS = """
   @media (prefers-reduced-motion: reduce) {
     .ss-blob, .ss-hero-glow, .ss-wordmark { animation: none !important; }
     .ss-logo .ss-draw { animation: none !important; stroke-dashoffset: 0; }
+    img[data-testid="stSidebarLogo"], img[data-testid="stHeaderLogo"] { transition: none !important; transform: none !important; }
     .ss-wordmark { background-position: 0 0; }
     .ss-tape-track { animation-duration: calc(var(--ss-tape-dur, 30s) * 1.4); }
   }

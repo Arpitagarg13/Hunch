@@ -1,5 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <defs>
+    <clipPath id="tile"><rect x="4" y="4" width="48" height="48" rx="12"/></clipPath>
+    <linearGradient id="shine" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .draw { stroke-dasharray: 1; animation: draw .9s cubic-bezier(.65,0,.35,1) .2s both; }
+    .draw.head { animation-delay: 1s; animation-duration: .35s; }
+    .sweep { transform: translateX(-40px) skewX(-20deg); animation: sweep 6s ease-in-out 1.6s infinite; }
+    @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes sweep { 0% { transform: translateX(-40px) skewX(-20deg); } 22%, 100% { transform: translateX(80px) skewX(-20deg); } }
+    @media (prefers-reduced-motion: reduce) { .draw { animation: none; } .sweep { animation: none; opacity: 0; } }
+  </style>
   <rect x="4" y="4" width="48" height="48" rx="12" fill="#A4161A"/>
-  <polyline points="13,40 23,30 31,35 43,18" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <polyline points="35,18 43,18 43,26" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g clip-path="url(#tile)"><rect class="sweep" x="0" y="0" width="22" height="56" fill="url(#shine)"/></g>
+  <polyline class="draw" pathLength="1" points="13,40 23,30 31,35 43,18" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline class="draw head" pathLength="1" points="35,18 43,18 43,26" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
