@@ -481,7 +481,9 @@ _BASE_CSS = """
              -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
                      mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
   .ss-tape-track { display: flex; width: max-content; animation: ss-marquee var(--ss-tape-dur, 30s) linear infinite; }
-  .ss-tape:hover .ss-tape-track { animation-play-state: paused; }
+  .ss-tape-row { display: flex; flex: none; }
+  /* pause on hover only with a real mouse: on phones a tap leaves :hover stuck and froze the tape */
+  @media (hover: hover) and (pointer: fine) { .ss-tape:hover .ss-tape-track { animation-play-state: paused; } }
   .ss-tape-item { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1.3rem; white-space: nowrap; font-size: .88rem; }
   .ss-tape-item b { font-family: var(--ss-head); font-weight: 700; color: var(--ss-text); }
   .ss-tape-item .px { color: var(--ss-muted); font-variant-numeric: tabular-nums; }
@@ -491,22 +493,23 @@ _BASE_CSS = """
   .ss-tape-item + .ss-tape-item { border-left: 1px solid color-mix(in srgb, var(--ss-border) 80%, transparent); }
   @keyframes ss-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-  /* ---------- Scroll-driven fade-up (cards, tables, charts) ---------- */
-  @keyframes ss-fade-up { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: 0 0; } }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      [data-testid="stMetric"], .ss-card, div[class*="st-key-snap_"], div[class*="st-key-guide_"], [data-testid="stPlotlyChart"],
-      [data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stMarkdownContainer"] table, [data-testid="stIFrame"] {
-          animation: ss-fade-up linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-      div[class*="st-key-snap_"] [data-testid="stMetric"] { animation: none; }
-    }
-  }
+  /* ---------- Scroll reveal: fade in when entering the screen, fade out when leaving (both directions) ----------
+     The script in reveal_js() adds .ss-reveal to cards, tables and charts and toggles .ss-in as they cross the screen.
+     Nothing is hidden unless that script ran, so content never stays invisible. */
+  .ss-reveal { opacity: 0; transform: translate3d(0, 32px, 0) scale(.98);
+               transition: opacity .7s cubic-bezier(.22,.61,.36,1), transform .7s cubic-bezier(.22,.61,.36,1);
+               will-change: opacity, transform; }
+  .ss-reveal.ss-above { transform: translate3d(0, -32px, 0) scale(.98); }
+  .ss-reveal.ss-in { opacity: 1; transform: none; }
+
+  /* Reduce Motion (OS setting): calm the purely decorative effects only. The ticker tape and the scroll
+     fades are part of the design, so they keep running (the tape a little slower, the fades shorter). */
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
-    .ss-tape-track { animation: none !important; flex-wrap: wrap; width: auto; justify-content: center; }
-    .ss-tape-track > .ss-dup { display: none; }
-    .ss-logo .ss-draw { stroke-dashoffset: 0; }
+    .ss-blob, .ss-hero-glow, .ss-wordmark { animation: none !important; }
+    .ss-logo .ss-draw { animation: none !important; stroke-dashoffset: 0; }
     .ss-wordmark { background-position: 0 0; }
+    .ss-tape-track { animation-duration: calc(var(--ss-tape-dur, 30s) * 1.4); }
+    .ss-reveal { transition-duration: .45s; }
   }
 
   /* ---------- Touch devices: let swipes scroll the page, not pan/zoom the chart ---------- */
@@ -575,6 +578,57 @@ def inject_css():
       [data-testid="stToggle"], [data-testid="stMultiSelectTagsContainer"] {{ filter: hue-rotate({hue:.0f}deg); }}
     </style>
     """, unsafe_allow_html=True)
+    reveal_js()
+
+
+# Scroll reveal. Works on every browser (iOS Safari included): an IntersectionObserver marks cards, tables
+# and charts as they enter or leave the screen, and the CSS (.ss-reveal / .ss-in) fades them in and out.
+# A MutationObserver picks up elements Streamlit adds on later reruns. Installed once per browser tab.
+_REVEAL_JS = """
+<script>
+(function () {
+  var w = window.parent && window.parent.document ? window.parent : window;
+  try { w.document; } catch (e) { w = window; }
+  if (w.__ssReveal) return;
+  w.__ssReveal = true;
+  var doc = w.document;
+  var SEL = '[data-testid="stMetric"], .ss-card, div[class*="st-key-snap_"], div[class*="st-key-guide_"], ' +
+            '[data-testid="stPlotlyChart"], ' +
+            '[data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stMarkdownContainer"] table, ' +
+            '[data-testid="stImage"], [data-testid="stExpander"], [data-testid="stAlert"]';
+  var io = new w.IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var el = e.target;
+      if (e.isIntersecting) { el.classList.remove('ss-above'); el.classList.add('ss-in'); }
+      else { el.classList.remove('ss-in'); el.classList.toggle('ss-above', e.boundingClientRect.top < 0); }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+  function scan() {
+    doc.querySelectorAll(SEL).forEach(function (el) {
+      if (el.__ssSeen || el.closest('[data-testid="stSidebar"]')) return;
+      if (el.parentElement && el.parentElement.closest('.ss-reveal')) return;   // animate the outer card only
+      el.__ssSeen = true;
+      el.classList.add('ss-reveal');
+      io.observe(el);
+    });
+  }
+  scan();
+  var pending = false;
+  new w.MutationObserver(function () {
+    if (pending) return; pending = true;
+    w.requestAnimationFrame(function () { pending = false; scan(); });
+  }).observe(doc.body, { childList: true, subtree: true });
+})();
+</script>
+"""
+
+
+def reveal_js():
+    try:
+        st.html(_REVEAL_JS, unsafe_allow_javascript=True)
+    except TypeError:                         # older Streamlit: run it from a tiny component iframe instead
+        import streamlit.components.v1 as components
+        components.html(_REVEAL_JS, height=0)
 
 
 def header(title: str, subtitle: str = ""):
