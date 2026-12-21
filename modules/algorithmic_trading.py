@@ -64,19 +64,21 @@ def render():
 
     # --- Today's signals ---
     st.subheader("Today's signals")
-    sig_cols = st.columns(min(4, len(BANKS)))
-    for i, t in enumerate(BANKS):
+    sig_cards = []
+    for t in BANKS:
         pos_now = results[t][1][best[t]].iloc[-1]
         ind_now = results[t][0].iloc[-1]
         trend = "uptrend" if ind_now["SMA_fast"] >= ind_now["SMA_slow"] else "downtrend"
         txt, bg, fg = (("▲ BUY / HOLD", "#DFF3E4", "#0b6b23") if pos_now > 0 else
                        ("▼ SELL / SHORT", "#FBE3E3", "#a12626") if pos_now < 0 else
                        ("● STAY OUT", "#ECEAE4", "#4a5563"))
-        sig_cols[i % len(sig_cols)].markdown(
-            f"<div class='ss-card' style='margin-bottom:12px'><h4>{name(t)}</h4>"
+        sig_cards.append(
+            f"<div class='ss-card'><h4>{name(t)}</h4>"
             f"<span style='background:{bg};color:{fg};font-weight:700;padding:3px 10px;border-radius:8px'>{txt}</span>"
             f"<div style='margin-top:8px;font-size:.9rem;color:var(--ss-muted)'>Rule: <i>{best[t]}</i><br>"
-            f"Trend: <b>{trend}</b> · RSI <b>{ind_now['RSI']:.0f}</b></div></div>", unsafe_allow_html=True)
+            f"Trend: <b>{trend}</b> · RSI <b>{ind_now['RSI']:.0f}</b></div></div>")
+    # one grid (not st.columns) so the cards in a row share a height and there is no lone card on its own row
+    st.markdown(f"<div class='ss-sig-grid'>{''.join(sig_cards)}</div>", unsafe_allow_html=True)
     st.caption("Signal from each stock's best-performing rule over the chosen period. RSI above 70 = overbought, "
                "below 30 = oversold. Signals are educational, not recommendations.")
 

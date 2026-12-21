@@ -541,6 +541,28 @@ _BASE_CSS = """
       border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent); }
   [data-testid="stPopover"] button { border-radius: 999px; }
 
+  /* ---------- Rows of metric cards / Home snapshot cards: every card in a row is the same height ---------- */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] >
+      :only-child:is([data-testid="stElementContainer"]:has(> [data-testid="stMetric"]), [data-testid="stLayoutWrapper"]:has(> [class*="st-key-snap_"]))) {
+      align-items: stretch; }
+  [data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"]:only-child > [data-testid="stMetric"]),
+  [data-testid="stColumn"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stLayoutWrapper"]:only-child > [class*="st-key-snap_"]) {
+      height: 100%; }
+  [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:only-child:has(> [data-testid="stMetric"]),
+  [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:only-child:has(> [class*="st-key-snap_"]) {
+      flex: 1 1 auto; }
+  [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:only-child > [data-testid="stMetric"],
+  [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:only-child > [class*="st-key-snap_"] {
+      height: 100%; }
+  /* metric labels wrap instead of being cut off with "..." */
+  [data-testid="stMetricLabel"] .stMarkdownEllipsis, [data-testid="stMetricLabel"] .stMarkdownEllipsis p {
+      white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  [data-testid="stMetricLabel"] { height: auto !important; min-height: 0; }
+
+  /* ---------- Trading Signals cards: one grid, equal heights ---------- */
+  .ss-sig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 8px; }
+  .ss-sig-grid .ss-card { margin: 0 !important; height: auto !important; }
+
   /* ---------- Home "How to use" step cards: equal height, action pinned to the bottom ---------- */
   [data-testid="stHorizontalBlock"]:has([class*="st-key-guide_"]) { align-items: stretch; }
   [data-testid="stHorizontalBlock"]:has([class*="st-key-guide_"]) > [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
