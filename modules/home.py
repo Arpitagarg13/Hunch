@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 import streamlit.components.v1 as components
 
-from modules.common import (explain, key_terms, T, color, data_or_stop, download_csv, footer, go_company, go_index, is_mobile, name, PRIMARY,
+from modules.common import (explain, index_levels, key_terms, market_clock, T, color, data_or_stop, download_csv, footer, go_company, go_index, is_mobile, name, PRIMARY,
                             stocks, style)
 from utils import report as rpt
 from utils.config import APP_NAME, APP_TAGLINE, GROUP_MEMBERS
@@ -80,10 +80,14 @@ def race_chart(close: pd.DataFrame, S: dict):
 def _tape(close: pd.DataFrame, S: dict) -> str:
     """Scrolling ticker tape: the selected stocks plus the Nifty 50, with the latest day's % change."""
     items = []
+    levels = index_levels()               # same Nifty numbers as the snapshot cards and Market Indices
     for t, n in {**S, "^NSEI": "Nifty 50"}.items():
-        if t not in close:
+        if t in levels and len(levels[t]) > 1:
+            s = levels[t]
+        elif t in close:
+            s = close[t].dropna()
+        else:
             continue
-        s = close[t].dropna()
         if len(s) < 2:
             continue
         chg = s.iloc[-1] / s.iloc[-2] - 1
@@ -132,12 +136,15 @@ def render():
     key_terms("home")
     st.subheader("Market snapshot")
     strip = {**S, "^NSEI": "Nifty 50", "^NSEBANK": "Nifty Bank"}
-    items = [(t, n) for t, n in strip.items() if t in close and close[t].dropna().size > 1]
+    levels = index_levels()               # shared with Market Indices, so both pages show the same Nifty numbers
+    series = {t: (levels[t] if t in levels and len(levels[t]) > 1 else close[t].dropna())
+              for t in strip if t in close or t in levels}
+    items = [(t, n) for t, n in strip.items() if t in series and series[t].size > 1]
     per_row = 2 if is_mobile() else 5            # phones: two cards per row
     for row in range(0, len(items), per_row):
         cols = st.columns(per_row)
         for i, (col, (t, n)) in enumerate(zip(cols, items[row:row + per_row])):
-            s = close[t].dropna()
+            s = series[t]
             chg = s.iloc[-1] / s.iloc[-2] - 1
             with col.container(key=f"snap_{row + i}"):
                 is_index = t not in S
@@ -146,8 +153,13 @@ def render():
                     go_index(t) if is_index else go_company(t)
                 st.metric(n, f"{'' if is_index else '₹'}{s.iloc[-1]:,.2f}", f"{chg:+.2%} today",
                           label_visibility="collapsed")
-    st.caption(f"Prices as of the close on {close.index.max():%A, %d %B %Y}. "
-               "Click a name to open its company profile, or an index to see all its companies.")
+    trading, _ = market_clock()
+    # newest day with stock prices (currency factors also trade on weekends, so close.index.max() can be a Sunday)
+    last = close[[t for t in S if t in close]].dropna(how="all").index.max()
+    when = (f"Live prices from today's session ({last:%A, %d %B %Y}), refreshed every 15 minutes while the market is open."
+            if trading and last.date() == pd.Timestamp.now(tz="Asia/Kolkata").date()
+            else f"Prices as of the close on {last:%A, %d %B %Y}.")
+    st.caption(f"{when} Click a name to open its company profile, or an index to see all its companies.")
 
     # ---------- Performance table ----------
     perf = pd.DataFrame({p: {t: _ret(close[t], n) * 100 for t in S} for p, n in PERIODS.items()})

@@ -9,6 +9,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.data import market_clock
 from utils.config import (APP_NAME, DEFAULT_STOCKS, GROUP_MEMBERS, GROUP_NAME, MAX_STOCKS, PRESETS, RISK_FREE,
                           SCHOOL, STOCK_UNIVERSE, WINDOWS, INDEX_NAMES)
 from utils.data import load_data
@@ -342,9 +343,32 @@ def technical(title: str = "Technical details (for analysts)"):
 # ----------------------------------------------------------------------------
 # Data
 # ----------------------------------------------------------------------------
-@st.cache_data(ttl=3600, show_spinner="Fetching the latest market data…")
-def get_data(tickers: tuple, prefer_live: bool = True):
+@st.cache_data(ttl=24 * 3600, show_spinner="Fetching the latest market data…", max_entries=200)
+def _get_data(tickers: tuple, prefer_live: bool, slot: str):
     return load_data(list(tickers), prefer_live)
+
+
+def get_data(tickers: tuple, prefer_live: bool = True):
+    """Prices for these stocks. Refreshed on the shared market schedule (every 15 minutes while NSE is open),
+    so every page shows prices from the same moment."""
+    return _get_data(tuple(tickers), prefer_live, market_clock()[1] if prefer_live else "offline")
+
+
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def _index_levels(slot: str):
+    from utils.index_data import fetch_index_levels
+    return fetch_index_levels(("^NSEI", "^NSEBANK"))
+
+
+def index_levels() -> dict:
+    """Nifty 50 / Nifty Bank recent closes from ONE shared download, so Home and Market Indices agree.
+    Empty in offline mode or if Yahoo fails."""
+    if st.session_state.get("offline_mode", False):
+        return {}
+    try:
+        return _index_levels(market_clock()[1])
+    except Exception:
+        return {}
 
 
 def data_or_stop():

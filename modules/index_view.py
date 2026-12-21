@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from modules.common import explain, empty_state, T, download_csv, footer, go_company, header, is_dark, style
+from modules.common import explain, empty_state, index_levels, market_clock, T, download_csv, footer, go_company, header, is_dark, style
 from utils import index_data
 from utils.config import INDICES
 
@@ -15,9 +15,13 @@ from utils.config import INDICES
 UP, DOWN = "#008a17", "#d03b3b"
 
 
-@st.cache_data(ttl=900, show_spinner="Fetching today's prices for every company in the index…")
-def get_day(index_ticker: str):
+@st.cache_data(ttl=24 * 3600, show_spinner="Fetching today's prices for every company in the index…")
+def _get_day(index_ticker: str, slot: str):
     return index_data.fetch_day(index_ticker, INDICES[index_ticker][1])
+
+
+def get_day(index_ticker: str):
+    return _get_day(index_ticker, market_clock()[1])     # same refresh schedule as every other page
 
 
 @st.cache_data(ttl=24 * 3600, show_spinner="Loading company sizes…")
@@ -63,6 +67,9 @@ def render():
         footer()
         return
     tbl, lvl, intra = day["table"], day["index"], day["intraday"]
+    shared = index_levels().get(idx)
+    if shared is not None and len(shared) >= 2:
+        lvl = shared                      # same Nifty numbers as the Home page
     if tbl.empty:
         st.warning("Yahoo Finance didn't return prices for the index companies right now. Please try again shortly.")
         footer()

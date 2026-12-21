@@ -58,3 +58,11 @@ def _mcap(t: str):
 def fetch_market_caps(tickers: tuple) -> dict:
     with ThreadPoolExecutor(max_workers=8) as ex:
         return dict(zip(tickers, ex.map(_mcap, tickers)))
+
+
+def fetch_index_levels(index_tickers: tuple) -> dict:
+    """Recent daily closes (today's latest price last) for each index, from one download."""
+    raw = yf.download(list(index_tickers), period="10d", interval="1d", auto_adjust=True,
+                      progress=False, threads=True)
+    close = _close_table(raw, list(index_tickers))
+    return {t: close[t].dropna() for t in index_tickers if t in close}

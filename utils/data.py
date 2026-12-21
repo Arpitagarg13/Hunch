@@ -39,6 +39,20 @@ def download_live(tickers=None, start: str = START_DATE, end: str | None = None)
     return close, volume
 
 
+def market_clock(now=None):
+    """(market_open, slot) in Indian time. While NSE trades (Mon-Fri 09:15-15:30, plus a short
+    margin for the closing price to settle) the slot changes every 15 minutes, otherwise once a day.
+    Cached loaders take the slot as an argument, so every page refreshes at the same moments."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now = now or datetime.now(ZoneInfo("Asia/Kolkata"))
+    mins = now.hour * 60 + now.minute
+    trading = now.weekday() < 5 and 9 * 60 + 15 <= mins < 15 * 60 + 30
+    if now.weekday() < 5 and 9 * 60 + 15 <= mins < 16 * 60:
+        return trading, f"{now:%Y-%m-%d} {now.hour:02d}:{now.minute // 15 * 15:02d}"
+    return False, f"{now:%Y-%m-%d} {'pre' if mins < 9 * 60 + 15 else 'post'}"
+
+
 def save_snapshot(close: pd.DataFrame, volume: pd.DataFrame) -> None:
     os.makedirs(DATA_DIR, exist_ok=True)
     close.to_csv(PRICES_CSV)
@@ -49,6 +63,13 @@ def load_snapshot():
     close = pd.read_csv(PRICES_CSV, index_col=0, parse_dates=True)
     volume = pd.read_csv(VOLUME_CSV, index_col=0, parse_dates=True)
     return close, volume
+
+
+def _last_trading_day(close: pd.DataFrame, tickers) -> pd.Timestamp:
+    """Newest date with a stock price (currency factors trade on weekends, so the last row can be a Sunday)."""
+    cols = [t for t in tickers if t in close]
+    rows = close[cols].dropna(how="all") if cols else close
+    return rows.index.max() if len(rows) else close.index.max()
 
 
 def load_data(tickers=None, prefer_live: bool = True):
@@ -63,14 +84,14 @@ def load_data(tickers=None, prefer_live: bool = True):
     if prefer_live:
         try:
             close, volume = download_live(tickers)
-            source = f"Live · Yahoo Finance (as of {close.index.max():%d-%b-%Y})"
+            source = f"Live · Yahoo Finance (as of {_last_trading_day(close, tickers):%d-%b-%Y})"
         except Exception:
             close = None
     if os.path.exists(PRICES_CSV):
         snap_c, snap_v = load_snapshot()
         if close is None:
             close, volume = snap_c, snap_v
-            source = f"Saved snapshot · data/prices.csv (as of {close.index.max():%d-%b-%Y})"
+            source = f"Saved snapshot · data/prices.csv (as of {_last_trading_day(close, tickers):%d-%b-%Y})"
         else:   # top up anything the live call missed (e.g. a factor) from the snapshot
             for col in snap_c.columns:
                 if col not in close or close[col].dropna().empty:
