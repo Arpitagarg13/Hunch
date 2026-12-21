@@ -4,7 +4,7 @@ from pathlib import Path
 import streamlit as st
 
 from modules.common import (footer, header, PRIMARY)
-from utils.config import APP_NAME, COURSE, GITHUB_URL, GROUP_MEMBERS, GROUP_NAME, MENTOR, SCHOOL
+from utils.config import APP_NAME, COURSE, GITHUB_URL, GROUP_MEMBERS, GROUP_NAME, MENTOR, PERSONAL_EMAILS, SCHOOL
 
 
 # ============================================================
@@ -57,6 +57,15 @@ def render():
     </div>""", unsafe_allow_html=True)
     st.write("")
 
+    def _mail(e):
+        # wrap long addresses at the @ rather than mid-word
+        return (f"<a href='mailto:{e}' style='font-size:.82rem;overflow-wrap:break-word'>"
+                f"{e.replace('@', '<wbr>@')}</a>")
+
+    def _personal(roll):
+        e = PERSONAL_EMAILS.get(roll)
+        return f"<br>{_mail(e)}" if e else ""
+
     st.subheader("The team")
     cols = st.columns(len(GROUP_MEMBERS))
     for col, (roll, nm, email) in zip(cols, GROUP_MEMBERS):
@@ -65,7 +74,7 @@ def render():
         <div style='width:56px;height:56px;border-radius:50%;background:{PRIMARY};color:white;font-weight:700;
         font-size:1.2rem;display:flex;align-items:center;justify-content:center;margin:0 auto 8px'>{initials}</div>
         <b>{nm}</b><br><span style='color:var(--ss-muted);font-size:.85rem'>{roll} · {SCHOOL}</span><br>
-        <a href='mailto:{email}' style='font-size:.85rem'>{email}</a>{_linkedin_button(nm)}</div>""",
+        {_mail(email)}{_personal(roll)}{_linkedin_button(nm)}</div>""",
                      unsafe_allow_html=True)
     st.write("")
     st.caption(f"Faculty mentor: {MENTOR}")

@@ -19,6 +19,13 @@ GROUP_MEMBERS = [            # (roll no., name, NMIMS email)
     ("G054", "Sunayana K", "SUNAYANA.K008@nmims.in"),
     ("G021", "Gayathri Prakash", "gayathri.prakash041@nmims.in"),
 ]
+PERSONAL_EMAILS = {          # roll no. -> personal email, shown under the NMIMS email on About
+    "G012": "arpigarg13@gmail.com",
+    "G002": "chand_aarushi@yahoo.com",
+    "G038": "preethipjain135@gmail.com",
+    "G054": "sunayanakanzal@gmail.com",
+    "G021": "gayathriprakash7302@gmail.com",
+}
 GITHUB_URL = "https://github.com/<your-username>/<your-repo>"   # <-- paste your repo link
 
 # ----------------------------------------------------------------------------
