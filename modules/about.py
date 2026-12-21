@@ -67,15 +67,18 @@ def render():
         return f"<br>{_mail(e)}" if e else ""
 
     st.subheader("The team")
-    cols = st.columns(len(GROUP_MEMBERS))
-    for col, (roll, nm, email) in zip(cols, GROUP_MEMBERS):
+    # one CSS grid (not st.columns) so every card is the same height and wraps nicely on phones
+    cards = []
+    for roll, nm, email in GROUP_MEMBERS:
         initials = "".join(w[0] for w in nm.split()[:2]).upper()
-        col.markdown(f"""<div class='ss-card' style='text-align:center'>
-        <div style='width:56px;height:56px;border-radius:50%;background:{PRIMARY};color:white;font-weight:700;
-        font-size:1.2rem;display:flex;align-items:center;justify-content:center;margin:0 auto 8px'>{initials}</div>
-        <b>{nm}</b><br><span style='color:var(--ss-muted);font-size:.85rem'>{roll} · {SCHOOL}</span><br>
-        {_mail(email)}{_personal(roll)}{_linkedin_button(nm)}</div>""",
-                     unsafe_allow_html=True)
+        cards.append(
+            "<div class='ss-card ss-member'>"
+            f"<div class='ss-avatar' style='background:{PRIMARY}'>{initials}</div>"
+            f"<div class='ss-member-name'>{nm}</div>"
+            f"<div class='ss-member-meta'>{roll} · {SCHOOL}</div>"
+            f"<div class='ss-member-mail'>{_mail(email)}{_personal(roll)}</div>"
+            f"<div class='ss-member-link'>{_linkedin_button(nm)}</div></div>")
+    st.markdown(f"<div class='ss-team-grid'>{''.join(cards)}</div>", unsafe_allow_html=True)
     st.write("")
     st.caption(f"Faculty mentor: {MENTOR}")
 

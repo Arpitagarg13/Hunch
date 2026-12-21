@@ -603,6 +603,16 @@ _BASE_CSS = """
   @keyframes ss-shine { 0% { background-position: 100% 0; } 100% { background-position: -150% 0; } }
   .ss-tagline { margin-top: .8rem; font-size: 1.05rem; font-weight: 600; color: var(--ss-text); }
   .ss-team { margin-top: .35rem; font-size: .9rem; color: var(--ss-muted); }
+  /* About: team cards in an equal-height grid */
+  .ss-team-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .ss-member { flex: 1 1 155px; max-width: 280px; min-width: 0; display: flex; flex-direction: column; align-items: center;
+    text-align: center; margin: 0 !important; padding: 1.1rem .6rem !important; height: auto !important; }
+  .ss-avatar { width: 56px; height: 56px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 1.2rem;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .ss-member-name { font-weight: 700; white-space: nowrap; }
+  .ss-member-meta { color: var(--ss-muted); font-size: .85rem; margin-bottom: 4px; }
+  .ss-member-mail { line-height: 1.55; font-size: .95em; }
+  .ss-member-link { margin-top: auto; }   /* LinkedIn buttons line up along the bottom */
   /* ticker tape */
   .ss-tape { position: relative; overflow: hidden; margin: 1.4rem auto 0; max-width: 980px; border-radius: 999px;
              background: var(--ss-glass); border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent);
