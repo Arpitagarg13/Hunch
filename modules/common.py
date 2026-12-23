@@ -9,6 +9,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import LANGS, lang as ui_lang, t as _t, tf as _tf
+
 from utils.data import market_clock
 from utils.config import (APP_NAME, DEFAULT_STOCKS, GROUP_MEMBERS, GROUP_NAME, MAX_STOCKS, PRESETS, RISK_FREE,
                           SCHOOL, STOCK_UNIVERSE, WINDOWS, INDEX_NAMES)
@@ -175,14 +177,14 @@ def _add_stock_cb():
     if not t:
         return
     if t in cur:
-        st.session_state["_picker_msg"] = f"{t} is already selected."
+        st.session_state["_picker_msg"] = _tf("{t} is already selected.", t=t)
     elif len(cur) >= MAX_STOCKS:
-        st.session_state["_picker_msg"] = f"Maximum {MAX_STOCKS} stocks — remove one first."
+        st.session_state["_picker_msg"] = _tf("Maximum {n} stocks — remove one first.", n=MAX_STOCKS)
     else:
         if t not in STOCK_UNIVERSE:
             st.session_state.setdefault("custom_names", {})[t] = t.replace(".NS", "").replace(".BO", "")
         st.session_state["stock_multiselect"] = cur + [t]
-        st.session_state["_picker_msg"] = f"Added {t}."
+        st.session_state["_picker_msg"] = _tf("Added {t}.", t=t)
     st.session_state["custom_ticker"] = ""
 
 
@@ -221,49 +223,85 @@ def _stocks_to_url(chosen: list):
         st.query_params["stocks"] = value
 
 
+def _lang_cb():
+    code = st.session_state.get("ui_lang")
+    if code is None:                            # clicking the selected option clears it: keep the language
+        code = st.session_state["ui_lang"] = st.session_state.get("_lang_prev", "en")
+    st.session_state["_lang_prev"] = code
+    if code == "en":
+        st.query_params.pop("lang", None)
+    else:
+        st.query_params["lang"] = code
+    # choice widgets whose option labels are translated keep their value, but the browser only
+    # redraws the selected option when the value is set again
+    for k in _TRANSLATED_CHOICES:
+        if k in st.session_state:
+            st.session_state[k] = st.session_state[k]
+
+
+_TRANSLATED_CHOICES = ("preset_pick", "home_period", "ov_win", "pf_win", "fc_win", "algo_win")
+
+
+def language_picker():
+    """English / हिन्दी / ಕನ್ನಡ switch at the top of the sidebar (remembered in the link as ?lang=)."""
+    code = ui_lang()                            # reads ?lang= on first load
+    st.session_state["_lang_prev"] = code       # survives page switches, which drop widget values
+    if code == "en":
+        st.query_params.pop("lang", None)
+    elif st.query_params.get("lang") != code:
+        st.query_params["lang"] = code          # keep it in the link, so shared links open in this language
+    st.sidebar.segmented_control("Language", list(LANGS), format_func=LANGS.get, key="ui_lang",
+                                 on_change=_lang_cb, label_visibility="collapsed", width="stretch")
+
+
 def stock_picker():
     """Sidebar "Watchlist" card: choose which stocks the whole app analyses."""
     if "stock_multiselect" not in st.session_state:
-        st.session_state["stock_multiselect"] = _stocks_from_url() or list(DEFAULT_STOCKS)
+        # Streamlit can drop a widget's value on a page switch, so fall back to our own copy before the link
+        st.session_state["stock_multiselect"] = (st.session_state.get("_watchlist") or _stocks_from_url()
+                                                 or list(DEFAULT_STOCKS))
     box = st.sidebar.container(key="watchlist")
     head = box.empty()
-    box.selectbox("Quick pick a basket", ["—"] + list(PRESETS), key="preset_pick", on_change=_preset_cb)
+    box.selectbox(_t("Quick pick a basket"), ["—"] + list(PRESETS), key="preset_pick", on_change=_preset_cb,
+                  format_func=_t)
     current = st.session_state["stock_multiselect"]
     options = list(dict.fromkeys(list(STOCK_UNIVERSE) + current))
     names = st.session_state.get("custom_names", {})
     chosen = box.multiselect(
-        f"Choose 2–{MAX_STOCKS} stocks", options,
+        _tf("Choose 2–{n} stocks", n=MAX_STOCKS), options,
         format_func=lambda t: STOCK_UNIVERSE.get(t, names.get(t, t)),
         max_selections=MAX_STOCKS, key="stock_multiselect",
-        help="Compare any NSE-listed companies. Start from a basket above or type to search.")
-    with box.expander("Add any NSE stock", icon=":material/add:"):
-        st.text_input("NSE symbol or company name (e.g. TATASTEEL, Infosys)", key="custom_ticker")
-        st.button("Add stock", key="add_ticker", on_click=_add_stock_cb)
+        help=_t("Compare any NSE-listed companies. Start from a basket above or type to search."))
+    with box.expander(_t("Add any NSE stock"), icon=":material/add:"):
+        st.text_input(_t("NSE symbol or company name (e.g. TATASTEEL, Infosys)"), key="custom_ticker")
+        st.button(_t("Add stock"), key="add_ticker", on_click=_add_stock_cb)
         if st.session_state.get("_picker_msg"):
             st.caption(st.session_state.pop("_picker_msg"))
     if len(chosen) < 2:
-        box.warning("Pick at least 2 stocks — showing the default banks for now.")
+        box.warning(_t("Pick at least 2 stocks — showing the default banks for now."))
         chosen = list(DEFAULT_STOCKS)
     st.session_state["selected_stocks"] = list(chosen)
+    st.session_state["_watchlist"] = list(st.session_state["stock_multiselect"])
     _stocks_to_url(chosen)
-    box.button("Reset to default", key="reset_stocks", on_click=_reset_cb, icon=":material/restart_alt:")
-    head.markdown(f"<div class='ss-watch-head'><b>Watchlist</b><span>{len(chosen)} of {MAX_STOCKS}</span></div>",
+    box.button(_t("Reset to default"), key="reset_stocks", on_click=_reset_cb, icon=":material/restart_alt:")
+    head.markdown(f"<div class='ss-watch-head'><b>{_t('Watchlist')}</b>"
+                  f"<span>{_tf('{a} of {b}', a=len(chosen), b=MAX_STOCKS)}</span></div>",
                   unsafe_allow_html=True)
 
 
 def settings_menu(themes: dict):
     """Theme, technical details, offline mode and refresh, tucked into one popover at the bottom of the sidebar."""
-    with st.sidebar.popover("Settings", icon=":material/settings:", width="stretch", key="settings_pop"):
-        st.selectbox("Theme", list(themes), key="ui_theme",
-                     help="Colour style of the app. Dark mode follows your device setting, or switch it "
-                          "from the ⋮ menu (top right) → Settings.")
-        st.toggle("Explain charts", key="explain_charts",
-                  help="Show a short plain-language note under each chart: what it shows and how to read it.")
-        st.toggle("Show technical details", key="show_technical",
-                  help="Reveal model diagnostics, regression output and full statistics (for analysts).")
-        st.toggle("Offline mode (use saved data)", key="offline_mode",
-                  help="Use the saved price snapshot instead of downloading live data.")
-        if st.button("Refresh market data", icon=":material/refresh:", width="stretch"):
+    with st.sidebar.popover(_t("Settings"), icon=":material/settings:", width="stretch", key="settings_pop"):
+        st.selectbox(_t("Theme"), list(themes), key="ui_theme",
+                     help=_t("Colour style of the app. Dark mode follows your device setting, or switch it "
+                             "from the ⋮ menu (top right) → Settings."))
+        st.toggle(_t("Explain charts"), key="explain_charts",
+                  help=_t("Show a short plain-language note under each chart: what it shows and how to read it."))
+        st.toggle(_t("Show technical details"), key="show_technical",
+                  help=_t("Reveal model diagnostics, regression output and full statistics (for analysts)."))
+        st.toggle(_t("Offline mode (use saved data)"), key="offline_mode",
+                  help=_t("Use the saved price snapshot instead of downloading live data."))
+        if st.button(_t("Refresh market data"), icon=":material/refresh:", width="stretch", key="refresh_data"):
             st.cache_data.clear()
             st.rerun()
 
@@ -285,12 +323,12 @@ def share_link() -> str:
 def share_menu(slot=None):
     """Sidebar "Share" popover: a copyable link that reopens this exact view, plus one-tap share buttons.
     Pass a sidebar container (`slot`) reserved earlier, so it can be drawn after the page has set its address."""
-    with (slot or st.sidebar).popover("Share", icon=":material/share:", width="stretch", key="share_pop"):
+    with (slot or st.sidebar).popover(_t("Share"), icon=":material/share:", width="stretch", key="share_pop"):
         url = share_link()
-        st.markdown("**Share this view**  \n<span class='ss-muted' style='font-size:.85rem'>The link opens this page "
-                    "with the same stocks selected.</span>", unsafe_allow_html=True)
+        st.markdown(_t("**Share this view**  \n<span class='ss-muted' style='font-size:.85rem'>The link opens this page "
+                    "with the same stocks selected.</span>"), unsafe_allow_html=True)
         st.code(url, language=None, wrap_lines=True)
-        text = quote(f"Check out these stocks on {APP_NAME}: {url}")
+        text = quote(_tf("Check out these stocks on {app}: {url}", app=APP_NAME, url=url))
         with st.container(horizontal=True, gap="small"):
             st.link_button("WhatsApp", f"https://wa.me/?text={text}", icon=":material/chat:")
             st.link_button("LinkedIn", f"https://www.linkedin.com/sharing/share-offsite/?url={quote(url, safe='')}",
@@ -304,7 +342,7 @@ def explain(key: str):
     """Plain-language note under a chart, shown when "Explain charts" is on in Settings."""
     note = CHART_NOTES.get(key)
     if note and st.session_state.get("explain_charts", False):
-        st.markdown(f"<div class='ss-explain'><b>How to read this</b>{note}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='ss-explain'><b>{_t('How to read this')}</b>{_t(note)}</div>", unsafe_allow_html=True)
 
 
 def key_terms(page: str):
@@ -312,15 +350,15 @@ def key_terms(page: str):
     terms = [t for t in PAGE_TERMS.get(page, []) if t in GLOSSARY]
     if not terms:
         return
-    with st.popover("Key terms", icon=":material/menu_book:", key=f"terms_{page}"):
-        st.markdown("\n".join(f"**{t}** — {GLOSSARY[t]}  \n" for t in terms))
-        st.caption("Turn on **Explain charts** in Settings for a note under every chart.")
+    with st.popover(_t("Key terms"), icon=":material/menu_book:", key=f"terms_{page}"):
+        st.markdown("\n".join(f"**{_t(t)}** — {_t(GLOSSARY[t])}  \n" for t in terms))
+        st.caption(_t("Turn on **Explain charts** in Settings for a note under every chart."))
 
 
 def empty_state(title: str, text: str = "", icon: str = "inbox"):
     """Friendly placeholder card for 'nothing to show here' moments."""
     st.markdown(f"<div class='ss-empty'><span class='ss-empty-ico material-symbols-rounded'>{icon}</span>"
-                f"<div class='ss-empty-title'>{title}</div><div class='ss-empty-text'>{text}</div></div>",
+                f"<div class='ss-empty-title'>{_t(title)}</div><div class='ss-empty-text'>{_t(text)}</div></div>",
                 unsafe_allow_html=True)
 
 
@@ -337,7 +375,7 @@ def show_technical() -> bool:
 
 def technical(title: str = "Technical details (for analysts)"):
     """Expander for analyst-level output. Pages only draw it when show_technical() is True."""
-    return st.expander(title, expanded=False, icon=":material/science:")
+    return st.expander(_t(title), expanded=False, icon=":material/science:")
 
 
 # ----------------------------------------------------------------------------
@@ -381,17 +419,20 @@ def data_or_stop():
         close, volume, source, missing = get_data(sel, prefer_live=not offline)
     except Exception as exc:
         holder.empty()
-        st.error(f"Market data could not be loaded right now: {exc}")
+        st.error(_tf("Market data could not be loaded right now: {err}", err=exc))
         st.stop()
     holder.empty()
     if missing:
-        st.warning("No price data found for: " + ", ".join(name(t) for t in missing)
-                   + ". Check the symbol, or switch off Offline mode to fetch it live.")
+        st.warning(_tf("No price data found for: {names}. Check the symbol, or switch off Offline mode to fetch it live.",
+                       names=", ".join(name(t) for t in missing)))
         keep = [t for t in sel if t not in missing]
         if len(keep) < 2:
-            st.error("At least two stocks with price data are needed. Add another stock or reset to the 4 banks.")
+            st.error(_t("At least two stocks with price data are needed. Add another stock or reset to the 4 banks."))
             st.stop()
         st.session_state["selected_stocks"] = keep      # analyse only stocks that have data
+    for en in ("Live · Yahoo Finance", "Saved snapshot"):
+        source = source.replace(en, _t(en))
+    source = re.sub(r"as of ([^)]+)", lambda m: _tf("as of {date}", date=m.group(1)), source)
     st.caption(f":material/sensors: {source}")
     return close, volume
 
@@ -401,13 +442,13 @@ def data_or_stop():
 # ----------------------------------------------------------------------------
 def window_selector(key: str, default: str = "5 Years"):
     labels = list(WINDOWS)
-    label = st.radio("Time period", labels, index=labels.index(default), horizontal=True, key=key)
+    label = st.radio(_t("Time period"), labels, index=labels.index(default), horizontal=True, key=key, format_func=_t)
     return label, WINDOWS[label]
 
 
 def rf_input(key: str):
-    return st.number_input("Risk-free rate (annual, %)", 0.0, 15.0, RISK_FREE * 100, 0.25,
-                           key=key, help="Return on a safe investment such as a 91-day T-bill") / 100
+    return st.number_input(_t("Risk-free rate (annual, %)"), 0.0, 15.0, RISK_FREE * 100, 0.25,
+                           key=key, help=_t("Return on a safe investment such as a 91-day T-bill")) / 100
 
 
 # ----------------------------------------------------------------------------
@@ -421,14 +462,14 @@ _BASE_CSS = """
           --ss-glass: color-mix(in srgb, var(--ss-card) 74%, transparent);
           --ss-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.14);
           --ss-shadow-hover: 0 2px 4px rgba(16,24,40,.06), 0 18px 36px -14px rgba(16,24,40,.24);
-          --ss-up: #0a9f3a; --ss-down: #e5484d; --ss-head: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+          --ss-up: #0a9f3a; --ss-down: #e5484d; --ss-head: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Mangal', 'Tunga', sans-serif; }
 
   /* ---------- Base ---------- */
   .stApp { background-color: var(--ss-bg);
            background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, var(--ss-primary2) 9%, transparent), transparent 60%),
                              radial-gradient(900px 420px at -10% 0%, color-mix(in srgb, var(--ss-chip) 70%, transparent), transparent 60%);
            background-attachment: fixed; }
-  html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label { font-family: 'Inter', 'Segoe UI', sans-serif; }
+  html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label { font-family: 'Inter', 'Segoe UI', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Mangal', 'Tunga', sans-serif; }
   h1, h2, h3, h4, h5 { font-family: var(--ss-head) !important; }
   h1, h2, h3 { color: var(--ss-primary) !important; letter-spacing: -0.025em; }
   h1 { font-weight: 800 !important; }
@@ -564,6 +605,23 @@ _BASE_CSS = """
   [data-testid="stSpinner"] { border-radius: 999px; padding: 6px 14px; background: var(--ss-glass); width: fit-content;
       border: 1px solid color-mix(in srgb, var(--ss-border) 85%, transparent); }
   [data-testid="stPopover"] button { border-radius: 999px; }
+
+  /* ---------- "Ask Hunch" floating button + chat ---------- */
+  .st-key-chatfab { position: fixed; right: 26px; bottom: 92px; z-index: 100; width: auto !important; }
+  .st-key-chatfab button { border-radius: 999px !important; padding: 10px 18px !important; min-height: 0 !important;
+      background: linear-gradient(135deg, var(--ss-primary), var(--ss-primary2)) !important; border: none !important;
+      box-shadow: 0 10px 26px color-mix(in srgb, var(--ss-primary2) 45%, transparent), 0 2px 6px rgba(0,0,0,.12);
+      transition: transform .2s ease, box-shadow .2s ease; }
+  .st-key-chatfab button p { font-weight: 700; color: #fff !important; }
+  @media (hover: hover) { .st-key-chatfab button:hover { transform: translateY(-2px);
+      box-shadow: 0 14px 32px color-mix(in srgb, var(--ss-primary2) 55%, transparent); } }
+  @media (max-width: 768px) { .st-key-chatfab { right: 14px; bottom: 18px; }
+      .st-key-chatfab button { padding: 9px 14px !important; } }
+  .st-key-chat_chips { flex-wrap: wrap !important; }
+  .st-key-chat_chips button { border-radius: 999px !important; padding: 2px 12px !important; min-height: 0 !important;
+      border: 1px solid color-mix(in srgb, var(--ss-primary2) 40%, var(--ss-border)) !important; }
+  .st-key-chat_chips button p { font-size: .85rem; color: var(--ss-primary2); }
+  [data-testid="stChatMessage"] { padding: .5rem .25rem; background: transparent; }
 
   /* ---------- Rows of metric cards / Home snapshot cards: every card in a row is the same height ---------- */
   [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] >
@@ -855,9 +913,9 @@ def reveal_js():
 
 
 def header(title: str, subtitle: str = "", page: str | None = None):
-    st.title(title)
+    st.title(_t(title))
     if subtitle:
-        st.markdown(f"<div class='ss-muted' style='font-size:1.05rem;margin-top:-6px'>{subtitle}</div>",
+        st.markdown(f"<div class='ss-muted' style='font-size:1.05rem;margin-top:-6px'>{_t(subtitle)}</div>",
                     unsafe_allow_html=True)
     if page:
         key_terms(page)
@@ -954,7 +1012,7 @@ def line_chart(df: pd.DataFrame, title: str, y_title: str, pct: bool = False):
 def download_csv(df: pd.DataFrame, filename: str, label: str = "Download as CSV"):
     """Download button for any results table (tickers replaced by names)."""
     out = df.rename(index=lambda t: name(t) if isinstance(t, str) else t)
-    st.download_button(label, out.to_csv().encode("utf-8"), file_name=filename,
+    st.download_button(_t(label), out.to_csv().encode("utf-8"), file_name=filename,
                        mime="text/csv", key=f"dl_{filename}", icon=":material/download:")
 
 
@@ -965,5 +1023,5 @@ def fmt_table(df: pd.DataFrame, digits: int = 2):
 def footer():
     st.divider()
     team = ", ".join(nm for _, nm, _ in GROUP_MEMBERS)
-    st.caption(f"{APP_NAME} — built by {team} ({GROUP_NAME}, {SCHOOL}). "
-               "For educational purposes only — not investment advice.")
+    st.caption(_tf("{app} — built by {team} ({group}, {school}). For educational purposes only — not investment advice.",
+                   app=APP_NAME, team=team, group=GROUP_NAME, school=SCHOOL))

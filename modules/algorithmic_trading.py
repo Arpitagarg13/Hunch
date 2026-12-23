@@ -7,6 +7,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
+from utils.i18n import t as _t
 from plotly.subplots import make_subplots
 
 from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
@@ -30,7 +32,7 @@ def render():
         label, years = window_selector("algo_win", "1 Year")
     with c2:
         rf = rf_input("algo_rf")
-    with st.expander("Strategy settings", expanded=False, icon=":material/tune:"):
+    with st.expander(_t("Strategy settings"), expanded=False, icon=":material/tune:"):
         p1, p2, p3, p4, p5, p6 = st.columns(6)
         fast = p1.number_input("Fast MA", 5, 50, 12)
         slow = p2.number_input("Slow MA", 10, 200, 26)
@@ -63,7 +65,7 @@ def render():
         best[t] = strat_only["Sharpe Ratio"].idxmax()
 
     # --- Today's signals ---
-    st.subheader("Today's signals")
+    st.subheader(_t("Today's signals"))
     sig_cards = []
     for t in BANKS:
         pos_now = results[t][1][best[t]].iloc[-1]
@@ -79,11 +81,11 @@ def render():
             f"Trend: <b>{trend}</b> · RSI <b>{ind_now['RSI']:.0f}</b></div></div>")
     # one grid (not st.columns) so the cards in a row share a height and there is no lone card on its own row
     st.markdown(f"<div class='ss-sig-grid'>{''.join(sig_cards)}</div>", unsafe_allow_html=True)
-    st.caption("Signal from each stock's best-performing rule over the chosen period. RSI above 70 = overbought, "
-               "below 30 = oversold. Signals are educational, not recommendations.")
+    st.caption(_t("Signal from each stock's best-performing rule over the chosen period. RSI above 70 = overbought, "
+               "below 30 = oversold. Signals are educational, not recommendations."))
 
     # --- Leaderboard ---
-    st.subheader("Which rule worked best for each stock?")
+    st.subheader(_t("Which rule worked best for each stock?"))
     board = []
     for t in BANKS:
         tab = results[t][3]
@@ -99,11 +101,11 @@ def render():
     download_csv(board_df, f"algo_leaderboard_{label.split()[0]}.csv")
 
     # --- Single bank deep dive ---
-    st.subheader("Look closer at one stock")
+    st.subheader(_t("Look closer at one stock"))
     d1, d2 = st.columns(2)
-    bank = d1.selectbox("Stock", list(BANKS), format_func=name, key="algo_bank")
+    bank = d1.selectbox(_t("Stock"), list(BANKS), format_func=name, key="algo_bank")
     ind, pos, curves, table = results[bank]
-    strat = d2.selectbox("Strategy", list(curves), index=list(curves).index(best[bank]), key="algo_strat")
+    strat = d2.selectbox(_t("Strategy"), list(curves), index=list(curves).index(best[bank]), key="algo_strat")
     bt = curves[strat]
 
     fig = make_subplots(rows=3, cols=1, shared_xaxes=True, row_heights=[0.55, 0.22, 0.23], vertical_spacing=0.04,
@@ -144,8 +146,8 @@ def render():
 
     # --- Algo portfolio ---
     st.subheader(f"Algo portfolio — your {len(BANKS)} stocks, each traded with its best rule")
-    st.caption("Equal money in each stock; each part follows that stock's best rule "
-               "(when a sleeve is flat, its capital sits in cash earning 0%).")
+    st.caption(_t("Equal money in each stock; each part follows that stock's best rule "
+               "(when a sleeve is flat, its capital sits in cash earning 0%)."))
     sleeves = pd.DataFrame({t: results[t][2][best[t]]["strategy"] for t in BANKS}).fillna(0)
     bh_sleeves = pd.DataFrame({t: results[t][2][best[t]]["ret"] for t in BANKS}).fillna(0)
     algo_port = sleeves.mean(axis=1)
@@ -164,14 +166,14 @@ def render():
     }).T.drop(columns=["Trades", "Time in Market (%)", "Win Rate (%)"])
     st.dataframe(comp.style.format(precision=2), width="stretch")
     download_csv(comp, "algo_portfolio_vs_buy_hold.csv")
-    st.warning("The results above are in-sample: the best strategy is picked using the same data it is judged on. "
-               "The out-of-sample test below removes that bias.")
+    st.warning(_t("The results above are in-sample: the best strategy is picked using the same data it is judged on. "
+               "The out-of-sample test below removes that bias."))
 
     # --- Out-of-sample (walk-forward) test ---
-    st.subheader("Out-of-sample test — choose on the past, judge on the future")
-    st.caption("Step 1: pick each stock's rule using ONLY the training period. "
-               "Step 2: measure that same strategy on the later test period it has never seen.")
-    split = st.date_input("Train / test split date", value=pd.Timestamp("2025-01-01"),
+    st.subheader(_t("Out-of-sample test — choose on the past, judge on the future"))
+    st.caption(_t("Step 1: pick each stock's rule using ONLY the training period. "
+               "Step 2: measure that same strategy on the later test period it has never seen."))
+    split = st.date_input(_t("Train / test split date"), value=pd.Timestamp("2025-01-01"),
                           min_value=pd.Timestamp("2022-06-01"), max_value=close.index.max() - pd.Timedelta(days=90),
                           key="oos_split")
     oos_rows, oos_sleeves, oos_bh = [], {}, {}

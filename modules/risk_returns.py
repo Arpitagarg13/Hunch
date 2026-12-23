@@ -7,6 +7,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (explain, NEUTRAL, color, data_or_stop, download_csv, fmt_table, footer, header,
                             line_chart, name, rf_input, show_technical, stocks, style, technical,
                             window_selector)
@@ -36,7 +38,7 @@ def render():
     m = metrics_table(rets, rf, mkt)
 
     # ---------- Friendly summary ----------
-    st.subheader("At a glance")
+    st.subheader(_t("At a glance"))
     simple = pd.DataFrame({
         "Return per year": m["Annualised Return (%)"].map(lambda v: f"{v:+.1f}%"),
         "Risk level": m["Annualised Volatility (%)"].map(_risk_level),
@@ -53,13 +55,13 @@ def render():
                f"(Sharpe {m.loc[best, 'Sharpe Ratio']:.2f}). Sharpe above 0.5 is good; below 0 means the stock "
                "did worse than a risk-free deposit.")
     download_csv(m, f"risk_return_{label.split()[0]}.csv")
-    with st.expander("What do these terms mean?", icon=":material/help:"):
+    with st.expander(_t("What do these terms mean?"), icon=":material/help:"):
         st.markdown(
-            "- **Volatility** – how much the price swings in a year. Higher = riskier.\n"
+            _t("- **Volatility** – how much the price swings in a year. Higher = riskier.\n"
             "- **Sharpe ratio** – extra return earned for each unit of risk (above a safe deposit).\n"
             "- **Worst fall from a peak (max drawdown)** – the biggest loss an unlucky investor would have suffered.\n"
             "- **Bad-day loss (VaR 95%)** – on 1 day in 20 you could lose at least this much.\n"
-            "- **Beta** – above 1 the stock moves more than the market; below 1 it moves less.")
+            "- **Beta** – above 1 the stock moves more than the market; below 1 it moves less."))
     if show_technical():
         with technical():
             st.dataframe(fmt_table(m), width="stretch")
@@ -81,13 +83,13 @@ def render():
     explain("risk_scatter")
 
     # ---------- Rolling volatility ----------
-    st.subheader("How risky has each stock been over time?")
+    st.subheader(_t("How risky has each stock been over time?"))
     st.plotly_chart(line_chart(rets.rolling(30).std() * np.sqrt(252), "30-day volatility (annualised)",
                                "Volatility (%)", pct=True), width="stretch")
     explain("risk_rolling")
 
     # ---------- Rolling beta & correlation ----------
-    st.subheader("Do these stocks move with the market — and with each other?")
+    st.subheader(_t("Do these stocks move with the market — and with each other?"))
     win = st.select_slider("Rolling window (trading days)", [30, 60, 90, 120], 60, key="ov_roll")
     rb1, rb2 = st.columns(2)
     if mkt is not None:
@@ -107,8 +109,8 @@ def render():
     fig.update_layout(title=f"Average {win}-day correlation between your stocks (dashed = major events)")
     rb2.plotly_chart(style(fig, 420, "Correlation"), width="stretch")
     explain("risk_rollcorr")
-    st.caption("Beta above 1 = the stock amplifies market moves. When correlation rises (often during shocks), "
-               "owning several of these stocks protects you less, exactly when you need it most.")
+    st.caption(_t("Beta above 1 = the stock amplifies market moves. When correlation rises (often during shocks), "
+               "owning several of these stocks protects you less, exactly when you need it most."))
 
     corr = rets.corr().rename(index=name, columns=name)
     fig = go.Figure(go.Heatmap(z=corr.values, x=corr.columns, y=corr.index, zmin=-1, zmax=1,

@@ -8,6 +8,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
                             rf_input, show_technical, stocks, style, technical)
 from utils import stock_ml_engine as sme
@@ -55,7 +57,7 @@ def render():
     c1, c2, c3 = st.columns(3)
     test_share = c1.slider("Test period (share of most recent data)", 0.1, 0.4, 0.2, 0.05)
     rf = rf_input("sml_rf")
-    cost = c3.number_input("Cost per trade (bps)", 0.0, 100.0, 10.0, 1.0, key="sml_cost")
+    cost = c3.number_input(_t("Cost per trade (bps)"), 0.0, 100.0, 10.0, 1.0, key="sml_cost")
     # ============================================================
     # ########## END CUSTOMIZATION ZONE ##########
     # ============================================================
@@ -68,13 +70,13 @@ def render():
                f"{any_r['test_period'][1]:%d-%b-%Y} ({any_r['n_test']} days). Chronological split — no shuffling, "
                "so the models never see the future.")
 
-    with st.expander("Features used (all known at today's close)"):
+    with st.expander(_t("Features used (all known at today's close)")):
         st.write(", ".join(sme.FEATURE_LABELS.values()))
-        st.markdown("**Target:** 1 if tomorrow's return > 0, else 0. **Trading rule:** hold the stock tomorrow "
-                    "if the model's P(up) ≥ 50%, otherwise stay in cash.")
+        st.markdown(_t("**Target:** 1 if tomorrow's return > 0, else 0. **Trading rule:** hold the stock tomorrow "
+                    "if the model's P(up) ≥ 50%, otherwise stay in cash."))
 
     # --- Summary across banks ---
-    st.subheader("1 · Do the models beat a coin toss?")
+    st.subheader(_t("1 · Do the models beat a coin toss?"))
     rows = []
     for t, r in res.items():
         tab = r["table"]
@@ -92,13 +94,13 @@ def render():
                                       | {c: "{:.1f}" for c in ["ML strategy return (%)", "Buy & hold return (%)"]}),
                  width="stretch")
     download_csv(summary, "ml_stock_predictor_summary.csv")
-    st.info("**How to read this:** an AUC of 0.50 means no better than random guessing. Daily stock direction is very "
+    st.info(_t("**How to read this:** an AUC of 0.50 means no better than random guessing. Daily stock direction is very "
             "hard to predict because prices quickly absorb public information (the *efficient market hypothesis*). "
-            "An AUC that is high on the test set but near 0.50 in time-series cross-validation is likely luck, not skill.")
+            "An AUC that is high on the test set but near 0.50 in time-series cross-validation is likely luck, not skill."))
 
     # --- Deep dive ---
-    st.subheader("2 · Stock deep-dive")
-    bank = st.selectbox("Stock", list(BANKS), format_func=name, key="sml_bank")
+    st.subheader(_t("2 · Stock deep-dive"))
+    bank = st.selectbox(_t("Stock"), list(BANKS), format_func=name, key="sml_bank")
     r = res[bank]
     st.dataframe(r["table"].drop(columns=["TP", "FN", "FP", "TN"], errors="ignore").style.format(precision=3)
                  .highlight_max(subset=["AUC"], color="#d6ecff"), width="stretch")
@@ -122,26 +124,26 @@ def render():
     explain("ml_features")
 
     # --- Tomorrow's call ---
-    st.subheader("3 · Model view for the next trading day")
+    st.subheader(_t("3 · Model view for the next trading day"))
     st.caption(f"Based on features at the close of {r['latest_date']:%d-%b-%Y}.")
     cols = st.columns(3)
     for col, (m, d) in zip(cols, r["models"].items()):
         p = d["p_up_tomorrow"]
         col.metric(f"{m} — probability of a rise", f"{p:.0%}")
         if p >= 0.55:
-            col.markdown(":green-background[▲ Bullish]")
+            col.markdown(_t(":green-background[▲ Bullish]"))
         elif p <= 0.45:
-            col.markdown(":red-background[▼ Bearish]")
+            col.markdown(_t(":red-background[▼ Bearish]"))
         else:
-            col.markdown(":gray-background[● Neutral (45–55%)]")
-    st.warning("Given the near-random test AUCs above, treat these probabilities as weak signals, not forecasts.")
+            col.markdown(_t(":gray-background[● Neutral (45–55%)]"))
+    st.warning(_t("Given the near-random test AUCs above, treat these probabilities as weak signals, not forecasts."))
 
-    st.subheader("4 · What this means for investors")
+    st.subheader(_t("4 · What this means for investors"))
     st.markdown(
-        "- **Short-term timing with ML adds little:** for most stocks the models do not beat a coin toss out of "
+        _t("- **Short-term timing with ML adds little:** for most stocks the models do not beat a coin toss out of "
         "sample, and after costs the ML trading rule usually trails buy-and-hold.\n"
         "- **Why:** prices react to new information within minutes, so yesterday's numbers carry very little "
         "about tomorrow (the *efficient market hypothesis*).\n"
         "- **So:** use this app to choose *which* stocks to own and how to mix them (Risk & Returns, Portfolio "
-        "Builder, Forecasts), and treat daily ML signals as one input, not a decision.")
+        "Builder, Forecasts), and treat daily ML signals as one input, not a decision."))
     footer()

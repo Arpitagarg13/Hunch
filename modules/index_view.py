@@ -7,6 +7,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import explain, empty_state, index_levels, market_clock, T, download_csv, footer, go_company, header, is_dark, style
 from utils import index_data
 from utils.config import INDICES
@@ -52,7 +54,7 @@ def render():
     goto = st.session_state.pop("goto_index", None)
     if goto in INDICES:
         st.session_state["idx_pick"] = goto
-    idx = st.radio("Index", list(INDICES), format_func=lambda k: INDICES[k][0], horizontal=True, key="idx_pick")
+    idx = st.radio(_t("Index"), list(INDICES), format_func=lambda k: INDICES[k][0], horizontal=True, key="idx_pick")
     idx_name, members = INDICES[idx]
 
     if st.session_state.get("offline_mode", False):
@@ -71,7 +73,7 @@ def render():
     if shared is not None and len(shared) >= 2:
         lvl = shared                      # same Nifty numbers as the Home page
     if tbl.empty:
-        st.warning("Yahoo Finance didn't return prices for the index companies right now. Please try again shortly.")
+        st.warning(_t("Yahoo Finance didn't return prices for the index companies right now. Please try again shortly."))
         footer()
         return
 
@@ -81,8 +83,8 @@ def render():
     k = st.columns(4)
     if len(lvl) >= 2:
         k[0].metric(f"{idx_name} level", f"{lvl.iloc[-1]:,.2f}", f"{lvl.iloc[-1] / lvl.iloc[-2] - 1:+.2%} today")
-    k[1].metric("Companies up", f"{up} of {len(tbl)}")
-    k[2].metric("Companies down", f"{down} of {len(tbl)}")
+    k[1].metric(_t("Companies up"), f"{up} of {len(tbl)}")
+    k[2].metric(_t("Companies down"), f"{down} of {len(tbl)}")
     best = tbl.loc[tbl["Change %"].idxmax()]
     with k[3].container(key="snap_topgain"):
         st.markdown(f"<div style='font-size:.875rem;font-weight:600;color:var(--ss-muted)'>Top gainer</div>"
@@ -152,14 +154,14 @@ def render():
     # ---------- Gainers / losers ----------
     g, l = st.columns(2)
     with g:
-        st.markdown("#### Top 5 gainers")
+        st.markdown(_t("#### Top 5 gainers"))
         _link_list(tbl.nlargest(5, "Change %"), "gain")
     with l:
-        st.markdown("#### Top 5 losers")
+        st.markdown(_t("#### Top 5 losers"))
         _link_list(tbl.nsmallest(5, "Change %"), "lose")
 
     # ---------- Full table ----------
-    st.subheader("All companies")
+    st.subheader(_t("All companies"))
     show = tbl.sort_values("Change %", ascending=False)[["Company", "Sector", "Price", "Change", "Change %", "Ticker"]]
     show = show.reset_index(drop=True)
     ev = st.dataframe(
@@ -168,7 +170,7 @@ def render():
              subset=["Change", "Change %"]),
         width="stretch", hide_index=True, on_select="rerun", selection_mode="single-row",
         column_config={"Ticker": None, "Company": st.column_config.TextColumn("Company", pinned=True)}, key=f"idx_table_{idx}")
-    st.caption(":material/touch_app: Click any row to open that company's profile.")
+    st.caption(_t(":material/touch_app: Click any row to open that company's profile."))
     rows = ev.selection.rows if ev and hasattr(ev, "selection") else []
     if rows:
         go_company(show.iloc[rows[0]]["Ticker"])

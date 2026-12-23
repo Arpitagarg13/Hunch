@@ -7,6 +7,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (explain, color, data_or_stop, download_csv, footer, header, ink, name, show_technical,
                             stocks, style, technical, window_selector)
 from utils.data import slice_window
@@ -30,13 +32,13 @@ def render():
     close, _ = data_or_stop()
     S = stocks()
     c1, c2, c3 = st.columns([1.3, 2, 1])
-    t = c1.selectbox("Company", list(S), format_func=name, key="fc_ticker")
+    t = c1.selectbox(_t("Company"), list(S), format_func=name, key="fc_ticker")
     with c2:
         label, years = window_selector("fc_win", "5 Years")
     horizon = c3.select_slider("Forecast horizon (trading days)", [10, 20, 30, 60], 30, key="fc_h")
     px = slice_window(close[t].dropna(), years)
     if len(px) < 120:
-        st.warning("Not enough history for reliable models — choose a longer period.")
+        st.warning(_t("Not enough history for reliable models — choose a longer period."))
         st.stop()
 
     st_res, arma, arima = run_arima(px, horizon)
@@ -47,10 +49,10 @@ def render():
 
     # ---------- Plain-language summary ----------
     k = st.columns(4)
-    k[0].metric("Price today", f"₹{last:,.2f}")
+    k[0].metric(_t("Price today"), f"₹{last:,.2f}")
     k[1].metric(f"Expected in {horizon} trading days", f"₹{end['Forecast']:,.2f}", f"{end['Forecast'] / last - 1:+.1%}")
-    k[2].metric("Likely range (80%)", f"₹{end['Low 80%']:,.0f} – ₹{end['High 80%']:,.0f}")
-    k[3].metric("Expected volatility (next month)", f"{vol['forecast_vol'].mean():.1f}%",
+    k[2].metric(_t("Likely range (80%)"), f"₹{end['Low 80%']:,.0f} – ₹{end['High 80%']:,.0f}")
+    k[3].metric(_t("Expected volatility (next month)"), f"{vol['forecast_vol'].mean():.1f}%",
                 f"{vol['forecast_vol'].mean() - vol['avg_vol']:+.1f} pts vs usual", delta_color="inverse")
     st.info(f"**What this means:** the ARIMA model's central estimate for {name(t)} is close to today's price "
             f"({end['Forecast'] / last - 1:+.1%}), but the 80% range is wide — from "
@@ -78,7 +80,7 @@ def render():
     download_csv(fc.round(2), f"price_forecast_{name(t).replace(' ', '_')}.csv")
 
     # ---------- Volatility ----------
-    st.subheader("How volatile is it — and is calm or storm ahead?")
+    st.subheader(_t("How volatile is it — and is calm or storm ahead?"))
     v1, v2 = st.columns([3, 2])
     fig = go.Figure()
     cv = vol["cond_vol"][vol["best"]].iloc[-min(len(px), 500):]
@@ -110,11 +112,11 @@ def render():
                            "no extra volatility after bad news."))
 
     # ---------- Model comparison ----------
-    st.subheader("Which volatility model fits best?")
+    st.subheader(_t("Which volatility model fits best?"))
     st.dataframe(vol["table"].style.format(precision=3).highlight_min(subset=["AIC", "BIC"], color="#d6ecff"),
                  width="stretch")
-    st.caption("ARCH(1): today's volatility depends on yesterday's shock. GARCH(1,1): also on yesterday's volatility "
-               "(captures persistence). GJR-GARCH: adds a leverage term for falls. Lower AIC/BIC = better fit.")
+    st.caption(_t("ARCH(1): today's volatility depends on yesterday's shock. GARCH(1,1): also on yesterday's volatility "
+               "(captures persistence). GJR-GARCH: adds a leverage term for falls. Lower AIC/BIC = better fit."))
     download_csv(vol["table"], f"arch_garch_comparison_{name(t).replace(' ', '_')}.csv")
 
     # ---------- Technical ----------

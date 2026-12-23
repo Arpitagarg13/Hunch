@@ -4,6 +4,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (color, data_or_stop, download_csv, empty_state, explain, footer, header, ink, name,
                             rf_input, stocks, style)
 from utils import backtest_engine as be
@@ -18,8 +20,8 @@ def _param(col, label, spec, key):
         return None
     if isinstance(default, tuple):
         a, b = col.columns(2)
-        f = a.number_input("Fast (days)", lo, hi, default[0], 1, key=f"{key}_f")
-        s = b.number_input("Slow (days)", lo, hi, default[1], 1, key=f"{key}_s")
+        f = a.number_input(_t("Fast (days)"), lo, hi, default[0], 1, key=f"{key}_f")
+        s = b.number_input(_t("Slow (days)"), lo, hi, default[1], 1, key=f"{key}_s")
         return (min(f, s - 1), s) if f >= s else (f, s)
     return col.number_input(plabel, lo, hi, default, 1, key=key)
 
@@ -36,29 +38,29 @@ def render():
 
     with st.container(border=True, key="bt_builder"):
         c0, c1 = st.columns([1.2, 1])
-        t = c0.selectbox("Stock", S, format_func=name, key="bt_stock")
-        period = c1.segmented_control("Test on the last", list(PERIODS), default="3 Years", key="bt_period") or "3 Years"
+        t = c0.selectbox(_t("Stock"), S, format_func=name, key="bt_stock")
+        period = c1.segmented_control(_t("Test on the last"), list(PERIODS), default="3 Years", key="bt_period") or "3 Years"
         e1, e2 = st.columns(2)
-        e1.markdown("**Buy when…**")
-        entry = e1.selectbox("Entry rule", list(be.ENTRY_RULES), key="bt_entry", label_visibility="collapsed")
+        e1.markdown(_t("**Buy when…**"))
+        entry = e1.selectbox(_t("Entry rule"), list(be.ENTRY_RULES), key="bt_entry", label_visibility="collapsed")
         entry_p = _param(e1, "", be.ENTRY_RULES[entry], "bt_entry_p")
-        e2.markdown("**Sell when…**")
-        exit_ = e2.selectbox("Exit rule", list(be.EXIT_RULES), key="bt_exit", label_visibility="collapsed")
+        e2.markdown(_t("**Sell when…**"))
+        exit_ = e2.selectbox(_t("Exit rule"), list(be.EXIT_RULES), key="bt_exit", label_visibility="collapsed")
         exit_p = _param(e2, "", be.EXIT_RULES[exit_], "bt_exit_p")
-        with st.expander("Safety exits and costs", icon=":material/tune:"):
+        with st.expander(_t("Safety exits and costs"), icon=":material/tune:"):
             s1, s2, s3, s4 = st.columns(4)
-            sl = s1.number_input("Stop loss (%)", 0.0, 50.0, 8.0, 0.5, key="bt_sl",
+            sl = s1.number_input(_t("Stop loss (%)"), 0.0, 50.0, 8.0, 0.5, key="bt_sl",
                                  help="Sell if the trade falls this much from the buy price. 0 = off.") / 100
-            tp = s2.number_input("Take profit (%)", 0.0, 200.0, 0.0, 1.0, key="bt_tp",
+            tp = s2.number_input(_t("Take profit (%)"), 0.0, 200.0, 0.0, 1.0, key="bt_tp",
                                  help="Sell once the trade gains this much. 0 = off.") / 100
-            md = s3.number_input("Max holding (days)", 0, 500, 0, 5, key="bt_md",
+            md = s3.number_input(_t("Max holding (days)"), 0, 500, 0, 5, key="bt_md",
                                  help="Sell after this many trading days. 0 = no limit.")
-            cost = s4.number_input("Cost per trade (bps)", 0.0, 100.0, 10.0, 1.0, key="bt_cost",
+            cost = s4.number_input(_t("Cost per trade (bps)"), 0.0, 100.0, 10.0, 1.0, key="bt_cost",
                                    help="Brokerage + taxes + slippage. 10 bps = 0.10% each time you buy or sell.")
             rf = rf_input("bt_rf")
     if exit_.startswith("Never") and not (sl or tp or md):
-        st.warning("With no exit rule and no stop, take-profit or holding limit, the first buy is held to the end. "
-                   "Add an exit to make the test meaningful.")
+        st.warning(_t("With no exit rule and no stop, take-profit or holding limit, the first buy is held to the end. "
+                   "Add an exit to make the test meaningful."))
 
     px = slice_window(close[t].dropna(), PERIODS[period])
     bt, trades, table = be.run(px, rf, cost, entry=entry, entry_p=entry_p, exit_=exit_, exit_p=exit_p,
@@ -80,14 +82,14 @@ def render():
                 f"₹{bh['Final Value of ₹1']:.2f} by simply holding {name(t)} ({period.lower()}).</div></div>",
                 unsafe_allow_html=True)
     k = st.columns(4)
-    k[0].metric("Return per year", f"{mine['Annualised Return (%)']:+.1f}%",
+    k[0].metric(_t("Return per year"), f"{mine['Annualised Return (%)']:+.1f}%",
                 f"{mine['Annualised Return (%)'] - bh['Annualised Return (%)']:+.1f} pts vs hold")
-    k[1].metric("Worst dip", f"{mine['Max Drawdown (%)']:.1f}%",
+    k[1].metric(_t("Worst dip"), f"{mine['Max Drawdown (%)']:.1f}%",
                 f"{mine['Max Drawdown (%)'] - bh['Max Drawdown (%)']:+.1f} pts vs hold")
-    k[2].metric("Trades", f"{int(mine['Trades'])}",
+    k[2].metric(_t("Trades"), f"{int(mine['Trades'])}",
                 f"{mine['Winning trades (%)']:.0f}% winners" if np.isfinite(mine["Winning trades (%)"]) else None,
                 delta_color="off", delta_arrow="off")
-    k[3].metric("Time in the market", f"{mine['Time in Market (%)']:.0f}%")
+    k[3].metric(_t("Time in the market"), f"{mine['Time in Market (%)']:.0f}%")
 
     # ---------- Equity curve with held periods ----------
     fig = go.Figure()
@@ -115,7 +117,7 @@ def render():
     explain("backtest_drawdown")
 
     # ---------- Details ----------
-    st.subheader("Every trade")
+    st.subheader(_t("Every trade"))
     st.dataframe(trades.style.format({"Entry date": "{:%d %b %Y}", "Exit date": "{:%d %b %Y}",
                                       "Entry price (₹)": "₹{:,.2f}", "Exit price (₹)": "₹{:,.2f}",
                                       "Return (%)": "{:+.2f}%"})
@@ -123,8 +125,8 @@ def render():
                  width="stretch", hide_index=True,
                  column_config={"Entry date": st.column_config.Column(pinned=True)})
     download_csv(trades.set_index("Entry date"), f"backtest_trades_{name(t).replace(' ', '_')}.csv")
-    with st.expander("Full statistics", icon=":material/table_chart:"):
+    with st.expander(_t("Full statistics"), icon=":material/table_chart:"):
         st.dataframe(table.style.format(precision=2, na_rep="–"), width="stretch")
-    st.caption("Signals use the closing price; each trade starts the next day, so the test never peeks at the future. "
-               "Costs are charged on every buy and sell. Past results don't guarantee future returns.")
+    st.caption(_t("Signals use the closing price; each trade starts the next day, so the test never peeks at the future. "
+               "Costs are charged on every buy and sell. Past results don't guarantee future returns."))
     footer()

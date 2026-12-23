@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
+from utils.i18n import t as _t
 from scipy.optimize import brentq
 
 from modules.common import (color, data_or_stop, download_csv, empty_state, explain, footer, header, ink, name,
@@ -80,12 +82,12 @@ def render():
     first = max(close[options].apply(lambda s: s.first_valid_index()).min().date(), date(2000, 1, 1))
     last = close.index.max().date()
     c1, c2, c3, c4 = st.columns([1.3, 1.25, 1, 1])
-    t = c1.selectbox("Invest in", options, format_func=lambda x: INDEXES.get(x, name(x)), key="wi_stock")
-    mode = c2.segmented_control("How", ["Lump sum", "Monthly SIP"], default="Monthly SIP", key="wi_mode") or "Monthly SIP"
+    t = c1.selectbox(_t("Invest in"), options, format_func=lambda x: INDEXES.get(x, name(x)), key="wi_stock")
+    mode = c2.segmented_control(_t("How"), ["Lump sum", "Monthly SIP"], default="Monthly SIP", key="wi_mode") or "Monthly SIP"
     amount = c3.number_input("Amount (₹)" if mode == "Lump sum" else "Every month (₹)", 500, 10_000_000,
                              100_000 if mode == "Lump sum" else 10_000, 500, key=f"wi_amt_{mode}")
     default_start = max(first, date(last.year - 3, last.month, 1))
-    start = c4.date_input("Starting from", default_start, min_value=first, max_value=last, key="wi_start",
+    start = c4.date_input(_t("Starting from"), default_start, min_value=first, max_value=last, key="wi_start",
                           format="DD/MM/YYYY")
 
     sim = simulate(close[t], start, amount, mode)
@@ -104,11 +106,11 @@ def render():
         f"in {INDEXES.get(t, name(t))} from {sim.index[0]:%d %b %Y} to {sim.index[-1]:%d %b %Y}.</div></div>",
         unsafe_allow_html=True)
     k = st.columns(4)
-    k[0].metric("Money put in", _inr(r["invested"]), f"{r['instalments']} instalment{'s' if r['instalments'] > 1 else ''}",
+    k[0].metric(_t("Money put in"), _inr(r["invested"]), f"{r['instalments']} instalment{'s' if r['instalments'] > 1 else ''}",
                 delta_color="off", delta_arrow="off")
-    k[1].metric("Worth today", _inr(r["value"]), f"{r['gain_pct']:+.1%}")
-    k[2].metric("Profit / loss", ("+" if good else "−") + _inr(abs(r["gain"])))
-    k[3].metric("Return per year", f"{r['yearly']:+.1%}" if np.isfinite(r["yearly"]) else "–",
+    k[1].metric(_t("Worth today"), _inr(r["value"]), f"{r['gain_pct']:+.1%}")
+    k[2].metric(_t("Profit / loss"), ("+" if good else "−") + _inr(abs(r["gain"])))
+    k[3].metric(_t("Return per year"), f"{r['yearly']:+.1%}" if np.isfinite(r["yearly"]) else "–",
                 help="Lump sum: compound yearly growth (CAGR). SIP: XIRR, which accounts for when each instalment went in.")
 
     # ---------- Growth chart ----------
@@ -126,7 +128,7 @@ def render():
                    "the dips you would have had to sit through.")
 
     # ---------- Compare ----------
-    st.subheader("Same plan, other choices")
+    st.subheader(_t("Same plan, other choices"))
     rows = {}
     for o in options:
         so = simulate(close[o], start, amount, mode)
@@ -148,6 +150,6 @@ def render():
         st.dataframe(comp.style.format({"Money put in (₹)": "₹{:,.0f}", "Worth today (₹)": "₹{:,.0f}",
                                         "Profit (%)": "{:+.1f}%", "Return per year (%)": "{:+.1f}%"}), width="stretch")
         download_csv(comp, "what_if_comparison.csv")
-    st.caption("Uses daily closing prices adjusted for dividends and splits, so dividends are treated as reinvested. "
-               "Ignores brokerage and taxes. Past returns don't guarantee future ones.")
+    st.caption(_t("Uses daily closing prices adjusted for dividends and splits, so dividends are treated as reinvested. "
+               "Ignores brokerage and taxes. Past returns don't guarantee future ones."))
     footer()

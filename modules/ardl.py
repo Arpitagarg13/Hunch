@@ -8,6 +8,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, name, show_technical,
                             stocks, style, technical)
 from utils.config import FACTORS
@@ -38,44 +40,44 @@ def render():
     # ########## MAKE CHANGES HERE: ARDL SETTINGS ##########
     # ============================================================
     c1, c2, c3, c4 = st.columns([1.3, 2.5, 0.8, 0.8])
-    bank = c1.selectbox("Company", list(S), format_func=name, key="ardl_bank")
+    bank = c1.selectbox(_t("Company"), list(S), format_func=name, key="ardl_bank")
     default_f = ["^NSEI", "INR=X", "BZ=F", "^INDIAVIX"]
-    factors = c2.multiselect("Explanatory factors", list(FACTORS), default=default_f,
+    factors = c2.multiselect(_t("Explanatory factors"), list(FACTORS), default=default_f,
                              format_func=lambda f: FACTORS[f], key="ardl_f")
-    maxlag = c3.number_input("Max lag of price", 1, 10, 4, key="ardl_p")
-    maxorder = c4.number_input("Max lag of factors", 1, 6, 3, key="ardl_q")
+    maxlag = c3.number_input(_t("Max lag of price"), 1, 10, 4, key="ardl_p")
+    maxorder = c4.number_input(_t("Max lag of factors"), 1, 6, 3, key="ardl_q")
     # ============================================================
     # ########## END CUSTOMIZATION ZONE ##########
     # ============================================================
     if not factors:
-        st.warning("Select at least one factor.")
+        st.warning(_t("Select at least one factor."))
         st.stop()
-    st.caption("Nifty Bank is left out by default: large banks are part of that index, so using it would "
-               "partly explain a stock with itself.")
+    st.caption(_t("Nifty Bank is left out by default: large banks are part of that index, so using it would "
+               "partly explain a stock with itself."))
 
     if show_technical():
       with technical("Model specification"):
         st.latex(r"\ln P_t = c + \sum_{i=1}^{p}\phi_i \ln P_{t-i} + \sum_{k}\sum_{j=0}^{q_k}\beta_{kj}\ln X_{k,t-j} + \varepsilon_t")
         st.latex(r"\Delta\ln P_t = c + \alpha\,(\ln P_{t-1} - \theta' \ln X_{t-1}) + \sum \gamma_i \Delta\ln P_{t-i} + \sum \delta_{kj}\Delta\ln X_{k,t-j} + \varepsilon_t")
-        st.markdown("- **δ** (short-run): immediate elasticity of the stock price to a factor change.\n"
+        st.markdown(_t("- **δ** (short-run): immediate elasticity of the stock price to a factor change.\n"
                     "- **θ** (long-run): equilibrium elasticity.\n"
                     "- **α** (speed of adjustment): must be negative and significant; "
                     "share of a deviation from equilibrium corrected each day.\n"
-                    "- **Bounds test** (Pesaran–Shin–Smith, case 3): F above the I(1) bound ⇒ cointegration.")
+                    "- **Bounds test** (Pesaran–Shin–Smith, case 3): F above the I(1) bound ⇒ cointegration."))
 
     # --- Unit roots (technical) ---
     adf = ae.adf_table(np.log(slice_window(data, 5)[[bank, *factors]]))
     adf.index = [name(i) if i in S else FACTORS[i] for i in adf.index]
     if (adf["Order of integration"] == "I(2)?").any():
-        st.warning("A series looks I(2) — ARDL bounds testing is not valid for it; drop that factor.")
+        st.warning(_t("A series looks I(2) — ARDL bounds testing is not valid for it; drop that factor."))
     if show_technical():
         with technical("Stationarity check (ADF unit-root tests)"):
             st.dataframe(adf.style.format({c: "{:.3f}" for c in adf.columns if c != "Order of integration"}),
                          width="stretch")
-            st.caption("ARDL bounds testing needs every series to be I(0) or I(1), never I(2).")
+            st.caption(_t("ARDL bounds testing needs every series to be I(0) or I(1), never I(2)."))
 
     # --- 1Y vs 5Y ---
-    st.subheader("Results: last 1 year vs last 5 years")
+    st.subheader(_t("Results: last 1 year vs last 5 years"))
     res = {lab: run_ardl(data, bank, tuple(factors), yrs, int(maxlag), int(maxorder))
            for lab, yrs in [("1 Year", 1), ("5 Years", 5)]}
 
@@ -141,7 +143,7 @@ def render():
             sr.index = [i.replace("D.", "Δ ") for i in sr.index]
             for f, lab in FACTORS.items():
                 sr.index = [i.replace(f, lab) for i in sr.index]
-            c2.markdown("**Short-run coefficients δ (Δ log factor)**")
+            c2.markdown(_t("**Short-run coefficients δ (Δ log factor)**"))
             c2.dataframe(sr.style.format(precision=4), width="stretch")
             for lab, s in res.items():
                 st.markdown(f"**Full regression output — {lab}**")
@@ -149,32 +151,32 @@ def render():
                 st.text(s["uecm_summary"])
 
     # --- Koyck ---
-    st.subheader("How long does a market move take to fully show up in the price? (Koyck model)")
+    st.subheader(_t("How long does a market move take to fully show up in the price? (Koyck model)"))
     kc1, kc2 = st.columns([1, 3])
-    kx = kc1.selectbox("Factor", list(FACTORS), format_func=lambda f: FACTORS[f],
+    kx = kc1.selectbox(_t("Factor"), list(FACTORS), format_func=lambda f: FACTORS[f],
                        index=list(FACTORS).index("^NSEBANK"), key="koyck_x")
-    kwin = kc1.radio("Window", ["1 Year", "5 Years"], index=1, key="koyck_win")
+    kwin = kc1.radio(_t("Window"), ["1 Year", "5 Years"], index=1, key="koyck_win")
     d = np.log(slice_window(data, 1 if kwin == "1 Year" else 5))
     k = ae.koyck(d[bank], d[kx])
-    kc1.metric("λ (decay)", f"{k['lambda']:.4f}")
-    kc1.metric("Mean lag", f"{k['mean_lag']:.1f} days" if np.isfinite(k["mean_lag"]) else "–")
-    kc1.metric("Median lag", f"{k['median_lag']:.1f} days" if np.isfinite(k["median_lag"]) else "–")
-    kc1.metric("Long-run multiplier", f"{k['long_run_multiplier']:.3f}")
+    kc1.metric(_t("λ (decay)"), f"{k['lambda']:.4f}")
+    kc1.metric(_t("Mean lag"), f"{k['mean_lag']:.1f} days" if np.isfinite(k["mean_lag"]) else "–")
+    kc1.metric(_t("Median lag"), f"{k['median_lag']:.1f} days" if np.isfinite(k["median_lag"]) else "–")
+    kc1.metric(_t("Long-run multiplier"), f"{k['long_run_multiplier']:.3f}")
     fig = go.Figure(go.Bar(x=[f"t-{i}" for i in range(len(k["weights"]))], y=k["weights"],
                            marker_color=BANK_COLORS[bank]))
     fig.update_layout(title=f"Geometrically declining lag weights β₀·λᵏ  (β₀ = {k['b0']:.3f}, R² = {k['r2']:.3f}, DW = {k['dw']:.2f})")
     kc2.plotly_chart(style(fig, 360, "Weight"), width="stretch")
     explain("ardl_koyck")
-    kc2.caption("Koyck: yₜ = a(1−λ) + β₀xₜ + λyₜ₋₁. Mean lag = λ/(1−λ); median lag = −ln2/lnλ. "
+    kc2.caption(_t("Koyck: yₜ = a(1−λ) + β₀xₜ + λyₜ₋₁. Mean lag = λ/(1−λ); median lag = −ln2/lnλ. "
                 "A λ near 1 means past values of X keep influencing the price for a long time. "
-                "Note: DW is biased towards 2 when a lagged dependent variable is included.")
+                "Note: DW is biased towards 2 when a lagged dependent variable is included."))
 
     # --- Granger ---
-    st.subheader("Which factors help predict the next day's move? (Granger causality)")
+    st.subheader(_t("Which factors help predict the next day's move? (Granger causality)"))
     rets = simple_returns(slice_window(data, 5))
     gt = ae.granger_table(rets[bank], rets[list(FACTORS)])
     gt.index = [FACTORS[i] for i in gt.index]
     st.dataframe(gt.style.format({"p-value": "{:.4f}"}), width="stretch")
     download_csv(gt, f"granger_{name(bank).replace(' ', '_')}.csv")
-    st.caption("'Yes' means past moves in the factor help predict the stock's next move beyond its own past.")
+    st.caption(_t("'Yes' means past moves in the factor help predict the stock's next move beyond its own past."))
     footer()

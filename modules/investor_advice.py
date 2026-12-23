@@ -7,6 +7,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (explain, color, data_or_stop, download_csv, footer, header, name, rf_input,
                             show_technical, stocks, style, technical)
 from utils.data import bank_prices, simple_returns, slice_window
@@ -77,7 +79,7 @@ def render():
         return "🟡 Hold"
 
     # ---------- Score chart ----------
-    st.subheader("Overall score")
+    st.subheader(_t("Overall score"))
     fig = go.Figure(go.Bar(x=raw["Score (0–100)"], y=[name(t) for t in raw.index], orientation="h",
                            marker_color=[color(t) for t in raw.index],
                            text=[f"{v:.0f}" for v in raw["Score (0–100)"]], textposition="outside"))
@@ -98,7 +100,7 @@ def render():
 
     top, bottom = raw.index[0], raw.index[-1]
     mix = ", ".join(f"{name(t)} {w:.0%}" for t, w in w_sharpe.items() if w > 0.005)
-    st.subheader("What should an investor do?")
+    st.subheader(_t("What should an investor do?"))
     c1, c2 = st.columns(2)
     c1.markdown(f"""<div class='ss-card'><h4>Long-term investor</h4>
     Our strongest candidate on risk-adjusted performance is <b>{name(top)}</b>; <b>{name(bottom)}</b> ranks lowest
@@ -118,9 +120,9 @@ def render():
 
     if show_technical():
         with technical("How the score is calculated"):
-            st.markdown("Each measure is ranked across your stocks (best = 100, worst = 0) and combined with these weights:")
+            st.markdown(_t("Each measure is ranked across your stocks (best = 100, worst = 0) and combined with these weights:"))
             st.dataframe(pd.Series(WEIGHTS, name="Weight").to_frame().style.format("{:.0%}"), width="stretch")
             st.dataframe(raw.rename(index=name).style.format(precision=2), width="stretch")
-    st.info("Educational analysis based on historical data — not investment advice. Past performance does not "
-            "guarantee future returns.")
+    st.info(_t("Educational analysis based on historical data — not investment advice. Past performance does not "
+            "guarantee future returns."))
     footer()

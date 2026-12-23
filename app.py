@@ -5,7 +5,9 @@ import streamlit as st
 from modules import (about, algorithmic_trading, ardl, backtester, company, forecast, home, index_view,
                      investor_advice, sectors, what_if,
                      portfolio, risk_returns, stock_ml)
-from modules.common import THEMES, inject_css, settings_menu, share_menu, stock_picker
+from modules.chat import apply_pending_navigation, chat_launcher
+from modules.common import THEMES, inject_css, language_picker, settings_menu, share_menu, stock_picker
+from utils.i18n import t as _t
 from utils.config import APP_NAME, GROUP_NAME, SCHOOL
 
 
@@ -40,27 +42,27 @@ st.logo(_logo, size="large", icon_image=_icon)
 # ============================================================
 
 pages = {
-    "Explore": [
-        st.Page(home.render, title="Home", icon=":material/home:", url_path="home", default=True),
-        st.Page(company.render, title="Company Profile", icon=":material/apartment:", url_path="company"),
-        st.Page(index_view.render, title="Market Indices", icon=":material/monitoring:", url_path="indices"),
-        st.Page(what_if.render, title="What If I Had Invested", icon=":material/savings:", url_path="what-if"),
+    _t("Explore"): [
+        st.Page(home.render, title=_t("Home"), icon=":material/home:", url_path="home", default=True),
+        st.Page(company.render, title=_t("Company Profile"), icon=":material/apartment:", url_path="company"),
+        st.Page(index_view.render, title=_t("Market Indices"), icon=":material/monitoring:", url_path="indices"),
+        st.Page(what_if.render, title=_t("What If I Had Invested"), icon=":material/savings:", url_path="what-if"),
     ],
-    "Analyse": [
-        st.Page(risk_returns.render, title="Risk & Returns", icon=":material/balance:", url_path="risk"),
-        st.Page(portfolio.render, title="Portfolio Builder", icon=":material/pie_chart:", url_path="portfolio"),
-        st.Page(forecast.render, title="Forecasts", icon=":material/insights:", url_path="forecasts"),
-        st.Page(ardl.render, title="Macro Impact", icon=":material/public:", url_path="macro"),
-        st.Page(sectors.render, title="Sector View", icon=":material/category:", url_path="sectors"),
+    _t("Analyse"): [
+        st.Page(risk_returns.render, title=_t("Risk & Returns"), icon=":material/balance:", url_path="risk"),
+        st.Page(portfolio.render, title=_t("Portfolio Builder"), icon=":material/pie_chart:", url_path="portfolio"),
+        st.Page(forecast.render, title=_t("Forecasts"), icon=":material/insights:", url_path="forecasts"),
+        st.Page(ardl.render, title=_t("Macro Impact"), icon=":material/public:", url_path="macro"),
+        st.Page(sectors.render, title=_t("Sector View"), icon=":material/category:", url_path="sectors"),
     ],
-    "Act": [
-        st.Page(algorithmic_trading.render, title="Trading Signals", icon=":material/candlestick_chart:", url_path="signals"),
-        st.Page(backtester.render, title="Rule Backtester", icon=":material/science:", url_path="backtest"),
-        st.Page(stock_ml.render, title="ML Predictor", icon=":material/smart_toy:", url_path="ml"),
-        st.Page(investor_advice.render, title="Investor Advice", icon=":material/lightbulb:", url_path="advice"),
+    _t("Act"): [
+        st.Page(algorithmic_trading.render, title=_t("Trading Signals"), icon=":material/candlestick_chart:", url_path="signals"),
+        st.Page(backtester.render, title=_t("Rule Backtester"), icon=":material/science:", url_path="backtest"),
+        st.Page(stock_ml.render, title=_t("ML Predictor"), icon=":material/smart_toy:", url_path="ml"),
+        st.Page(investor_advice.render, title=_t("Investor Advice"), icon=":material/lightbulb:", url_path="advice"),
     ],
-    "About": [
-        st.Page(about.render, title="About Us", icon=":material/groups:", url_path="about"),
+    _t("About"): [
+        st.Page(about.render, title=_t("About Us"), icon=":material/groups:", url_path="about"),
     ],
 }
 
@@ -72,9 +74,12 @@ nav = st.navigation(pages, position="sidebar", expanded=True)
 st.session_state["_pages"] = {pg.url_path: pg for group in pages.values() for pg in group}
 
 st.session_state["_current_page"] = nav.url_path
+language_picker()
 stock_picker()
 share_slot = st.sidebar.container()          # filled after the page runs, so the link includes its choices
 settings_menu(THEMES)
+apply_pending_navigation(st.session_state["_pages"], nav.url_path)   # the assistant asked to open a page
 
+chat_launcher()                              # floating "Ask Hunch" button (fixed position, any page)
 nav.run()
 share_menu(share_slot)

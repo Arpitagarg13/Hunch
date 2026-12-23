@@ -4,6 +4,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (SERIES, color, data_or_stop, download_csv, empty_state, explain, footer, get_data,
                             header, ink, name, stocks, style)
 from utils import sectors as sx
@@ -50,7 +52,7 @@ def render():
     mix = pd.Series(sec).value_counts()
     c1, c2 = st.columns([1, 1.4])
     with c1:
-        st.subheader("Your sector mix")
+        st.subheader(_t("Your sector mix"))
         fig = go.Figure(go.Pie(labels=mix.index, values=mix.values, hole=0.6, sort=False,
                                marker=dict(colors=SERIES[:len(mix)], line=dict(color="rgba(0,0,0,0)", width=0)),
                                textinfo="label+percent", textposition="outside",
@@ -70,8 +72,8 @@ def render():
 
     # ---------- Stock vs sector ----------
     with c2:
-        st.subheader("Each stock vs its sector")
-        period = st.segmented_control("Over the last", list(PERIODS), default="1 Year", key="sx_period") or "1 Year"
+        st.subheader(_t("Each stock vs its sector"))
+        period = st.segmented_control(_t("Over the last"), list(PERIODS), default="1 Year", key="sx_period") or "1 Year"
         n = PERIODS[period]
         rows = []
         for t in S:
@@ -104,7 +106,7 @@ def render():
             fig.update_layout(title=f"Return minus sector return, {period.lower()}", hovermode="closest",
                               showlegend=False, yaxis=dict(autorange="reversed"))
             st.plotly_chart(style(fig, 90 + 46 * len(tab), None, "percentage points", movable=False), width="stretch")
-            st.caption("Green = beat its own sector index over the period; red = lagged it.")
+            st.caption(_t("Green = beat its own sector index over the period; red = lagged it."))
 
     if fallback:
         st.caption(f"Sector index not available right now for {', '.join(fallback)} — compared with the Nifty 50 instead"
@@ -114,8 +116,8 @@ def render():
         return
 
     # ---------- Close-up ----------
-    st.subheader("Close-up: one stock against its industry")
-    pick = st.selectbox("Stock", list(tab["_t"]), format_func=name, key="sx_pick")
+    st.subheader(_t("Close-up: one stock against its industry"))
+    pick = st.selectbox(_t("Stock"), list(tab["_t"]), format_func=name, key="sx_pick")
     r = tab.set_index("_t").loc[pick]
     pair = allpx[[pick, r["_i"]]].ffill().dropna().iloc[-(n + 1):]
     reb = pair / pair.iloc[0] * 100
@@ -131,9 +133,9 @@ def render():
     k = st.columns(4)
     k[0].metric(f"{name(pick)}", f"{r['Stock return (%)']:+.1f}%")
     k[1].metric(r["Compared with"], f"{r['Sector return (%)']:+.1f}%")
-    k[2].metric("Beta to sector", f"{r['Beta to sector']:.2f}",
+    k[2].metric(_t("Beta to sector"), f"{r['Beta to sector']:.2f}",
                 help="1.2 = tends to move 1.2% when its sector index moves 1%.")
-    k[3].metric("Correlation", f"{r['Correlation']:.2f}", help="1 = moves exactly with its sector; 0 = unrelated.")
+    k[3].metric(_t("Correlation"), f"{r['Correlation']:.2f}", help="1 = moves exactly with its sector; 0 = unrelated.")
 
     show = tab.drop(columns=["_t", "_i"]).set_index("Stock")
     st.dataframe(show.style.format({"Stock return (%)": "{:+.1f}%", "Sector return (%)": "{:+.1f}%",

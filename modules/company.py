@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
+from utils.i18n import t as _t
 from plotly.subplots import make_subplots
 
 from modules.common import (explain, empty_state, _clean_ticker, color, data_or_stop, get_data, download_csv, footer, header, ink, is_dark, name, PRIMARY,
@@ -120,7 +122,7 @@ def render():
     options = list(S) + ([extra] if extra and extra not in S else [])
     if st.session_state.get("co_ticker") not in options:
         st.session_state.pop("co_ticker", None)
-    t = st.selectbox("Choose a company", options, format_func=name, key="co_ticker")
+    t = st.selectbox(_t("Choose a company"), options, format_func=name, key="co_ticker")
     if st.query_params.get("co") != t.replace(".NS", ""):
         st.query_params["co"] = t.replace(".NS", "")
     if t not in close or close[t].dropna().size < 2:
@@ -213,14 +215,14 @@ def render():
                                   last / prev - 1, px.index[-1], key_numbers, take_text, px, rets, about_text,
                                   div_tiles)
 
-    st.download_button("Download PDF report", _pdf, file_name=f"Hunch_{name(t).replace(' ', '_')}_report.pdf",
+    st.download_button(_t("Download PDF report"), _pdf, file_name=f"Hunch_{name(t).replace(' ', '_')}_report.pdf",
                        mime="application/pdf", icon=":material/picture_as_pdf:", on_click="ignore",
                        key=f"pdf_{t}", help="A 2-page summary of this company: price, key numbers, returns and our take.")
 
     # ---------- About ----------
     a1, a2 = st.columns([3, 2])
     with a1:
-        st.subheader("About the company")
+        st.subheader(_t("About the company"))
         about, src, url = prof["about"], prof["about_source"], None
         if not about and not offline:
             wk = get_wiki(prof["name"] or name(t))
@@ -243,7 +245,7 @@ def render():
         if prof["website"]:
             st.markdown(f":material/language: [{prof['website']}]({prof['website']})")
     with a2:
-        st.subheader("Our 1-line take")
+        st.subheader(_t("Our 1-line take"))
         r1 = px.iloc[-1] / px.iloc[-min(len(px), 253)] - 1
         v1 = px.pct_change().tail(252).std() * np.sqrt(252)
         mood = ("strong" if r1 > 0.15 else "positive" if r1 > 0 else "weak")
@@ -254,8 +256,8 @@ def render():
                 f"**{risk}** volatility ({v1:.0%} a year). See *Risk & Returns* and *Investor Advice* for the full picture.")
 
     # ---------- Price chart ----------
-    st.subheader("Price history")
-    rng = st.radio("Range", list(RANGES), index=2, horizontal=True, key="co_range")
+    st.subheader(_t("Price history"))
+    rng = st.radio(_t("Range"), list(RANGES), index=2, horizontal=True, key="co_range")
     n = RANGES[rng]
     p = px if n is None else px.iloc[-(n + 1):]
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.75, 0.25], vertical_spacing=0.04)
@@ -282,11 +284,11 @@ def render():
                "- **Cost-to-Income** – operating cost per ₹ of income (lower is better)\n"
                "- **Debt / Equity** – borrowing relative to shareholders' money (lower = less leverage)")
     if not f.empty:
-        st.subheader("10-year financial track record (Bloomberg, FY17–FY26)")
+        st.subheader(_t("10-year financial track record (Bloomberg, FY17–FY26)"))
         metrics = ["ROA (%)", "ROE (%)", "NIM (%)", "GNPA (%)", "NNPA (%)", "CRAR (%)", "Cost-to-Income (%)",
                    "Net Profit (₹ Cr)", "Total Assets (₹ Cr)", "Total Deposits (₹ Cr)", "P/B (x)"]
         metrics = [m for m in metrics if m in f and f[m].notna().any()]
-        m = st.radio("Metric", metrics, horizontal=True, key="co_fund_metric")
+        m = st.radio(_t("Metric"), metrics, horizontal=True, key="co_fund_metric")
         c1, c2 = st.columns([3, 2])
         fig = go.Figure(go.Bar(x=f["Fiscal Year"], y=f[m], marker_color=color(t),
                                text=f[m].round(2), textposition="outside"))
@@ -303,8 +305,8 @@ def render():
             fig.update_layout(title=f"Peer comparison — {m}, {latest_fy}", hovermode="closest")
             c2.plotly_chart(style(fig, 380), width="stretch")
             explain("company_fund")
-        st.caption("Source: Bloomberg Terminal")
-        with st.expander("What do these mean?"):
+        st.caption(_t("Source: Bloomberg Terminal"))
+        with st.expander(_t("What do these mean?")):
             st.markdown(fund_terms)
         if show_technical():
             st.dataframe(f.set_index("Fiscal Year").drop(columns=["Ticker", "Bank"]), width="stretch")
@@ -313,22 +315,22 @@ def render():
         tr = None if offline else get_track_record(t)
         if tr is not None:
             st.subheader(f"Financial track record (last {len(tr)} years, Yahoo Finance)")
-            m = st.radio("Metric", list(tr.columns), horizontal=True, key="co_tr_metric")
+            m = st.radio(_t("Metric"), list(tr.columns), horizontal=True, key="co_tr_metric")
             fig = go.Figure(go.Bar(x=tr.index, y=tr[m], marker_color=color(t),
                                    text=tr[m].round(2), textposition="outside"))
             fig.update_layout(title=f"{name(t)} — {m}", hovermode="closest")
             st.plotly_chart(style(fig, 380, m), width="stretch")
             explain("company_fund")
-            st.caption("Calculated from annual income statements and balance sheets on Yahoo Finance, which "
+            st.caption(_t("Calculated from annual income statements and balance sheets on Yahoo Finance, which "
                        "publishes about the last 4–5 years. Ten-year histories are available for the 11 banks "
-                       "with Bloomberg data.")
-            with st.expander("What do these mean?"):
+                       "with Bloomberg data."))
+            with st.expander(_t("What do these mean?")):
                 st.markdown(fund_terms)
             if show_technical():
                 st.dataframe(tr.round(2), width="stretch")
             download_csv(tr, f"track_record_{name(t).replace(' ', '_')}.csv")
         else:
-            st.subheader("Financial track record")
+            st.subheader(_t("Financial track record"))
             st.info("Annual financial statements for this company aren't available right now (Yahoo Finance did "
                     "not return them, or Offline mode is on). Ten-year Bloomberg histories are available for 11 banks: "
                     + ", ".join(sorted(fund["Bank"].unique())) + "." if not fund.empty else
@@ -349,7 +351,7 @@ def render():
                 empty_state("Peer figures aren't available right now", "Yahoo Finance didn't return valuation data "
                             "for the peer companies. Please try again later.", "query_stats")
             else:
-                pm = st.segmented_control("Compare on", metrics_, default=metrics_[0], key="co_peer_metric") or metrics_[0]
+                pm = st.segmented_control(_t("Compare on"), metrics_, default=metrics_[0], key="co_peer_metric") or metrics_[0]
                 d_ = pt[["Company", pm]].copy()
                 d_[pm] = pd.to_numeric(d_[pm], errors="coerce")
                 d_ = d_.dropna().sort_values(pm)
@@ -379,7 +381,7 @@ def render():
                              width="stretch", column_config={"Company": st.column_config.Column(pinned=True)})
 
     # ---------- Dividends & corporate actions ----------
-    st.subheader("Dividends & corporate actions")
+    st.subheader(_t("Dividends & corporate actions"))
     acts = None if offline else get_actions(t)
     if acts is None or acts.empty:
         empty_state("No dividend or split history to show",
@@ -390,10 +392,10 @@ def render():
         splits = acts["Stock Splits"][acts["Stock Splits"] > 0] if "Stock Splits" in acts else pd.Series(dtype=float)
         last12 = divs[divs.index >= px.index[-1] - pd.DateOffset(years=1)].sum()
         d1, d2, d3, d4 = st.columns(4)
-        d1.metric("Dividends, last 12 months", f"₹{last12:,.2f}" if last12 else "None")
-        d2.metric("Yield on today's price", f"{last12 / last:.2%}" if last12 else "–")
-        d3.metric("Payouts in 5 years", f"{(divs.index >= px.index[-1] - pd.DateOffset(years=5)).sum()}")
-        d4.metric("Last split", f"{splits.index[-1]:%b %Y} (1:{splits.iloc[-1]:g})" if len(splits) else "None")
+        d1.metric(_t("Dividends, last 12 months"), f"₹{last12:,.2f}" if last12 else "None")
+        d2.metric(_t("Yield on today's price"), f"{last12 / last:.2%}" if last12 else "–")
+        d3.metric(_t("Payouts in 5 years"), f"{(divs.index >= px.index[-1] - pd.DateOffset(years=5)).sum()}")
+        d4.metric(_t("Last split"), f"{splits.index[-1]:%b %Y} (1:{splits.iloc[-1]:g})" if len(splits) else "None")
         div_tiles = [("Dividends, last 12 months", f"₹{last12:,.2f}" if last12 else "None"),
                      ("Dividend yield", f"{last12 / last:.2%}" if last12 else "–"),
                      ("Payouts in 5 years", f"{(divs.index >= px.index[-1] - pd.DateOffset(years=5)).sum()}"),
@@ -425,7 +427,7 @@ def render():
             st.dataframe(ev, width="stretch")
 
     # ---------- News ----------
-    st.subheader("Latest news")
+    st.subheader(_t("Latest news"))
     news = [] if offline else get_news(t)
     if news:
         for item in news:

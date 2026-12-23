@@ -3,6 +3,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from utils.i18n import t as _t
+
 from modules.common import (footer, header, PRIMARY)
 from utils.config import APP_NAME, COURSE, GITHUB_URL, GROUP_MEMBERS, GROUP_NAME, MENTOR, PERSONAL_EMAILS, SCHOOL
 
@@ -66,7 +68,7 @@ def render():
         e = PERSONAL_EMAILS.get(roll)
         return f"<br>{_mail(e)}" if e else ""
 
-    st.subheader("The team")
+    st.subheader(_t("The team"))
     # one CSS grid (not st.columns) so every card is the same height and wraps nicely on phones
     cards = []
     for roll, nm, email in GROUP_MEMBERS:
@@ -82,9 +84,9 @@ def render():
     st.write("")
     st.caption(f"Faculty mentor: {MENTOR}")
 
-    st.subheader("What's inside")
+    st.subheader(_t("What's inside"))
     st.markdown(
-        "| Page | What it tells you | Methods |\n|---|---|---|\n"
+        _t("| Page | What it tells you | Methods |\n|---|---|---|\n"
         "| Home | Today's prices and recent performance | Returns, volatility |\n"
         "| Company Profile | What the company does, key numbers, price history, news | Yahoo Finance data, Bloomberg fundamentals |\n"
         "| Risk & Returns | How risky each stock is and how they move together | Sharpe, Sortino, VaR, drawdown, beta, rolling correlation |\n"
@@ -96,15 +98,15 @@ def render():
         "| Investor Advice | One score and a recommendation per stock | Weighted multi-factor scorecard |\n"
         "| What If I Had Invested | What a lump sum or monthly SIP would be worth today | CAGR, XIRR |\n"
         "| Sector View | Your sector mix and each stock vs its sector index | Relative return, beta, correlation |\n"
-        "| Rule Backtester | Test your own buy/sell rule on history | Moving averages, RSI, MACD, stops; lag-correct backtest |")
+        "| Rule Backtester | Test your own buy/sell rule on history | Moving averages, RSI, MACD, stops; lag-correct backtest |"))
 
-    st.subheader("Data sources")
-    st.markdown("- **Prices, company details and news:** Yahoo Finance (via `yfinance`), updated daily\n"
+    st.subheader(_t("Data sources"))
+    st.markdown(_t("- **Prices, company details and news:** Yahoo Finance (via `yfinance`), updated daily\n"
                 "- **10-year bank fundamentals:** Bloomberg Terminal (collected by the team)\n"
-                "- **Market factors:** Nifty 50, Nifty Bank, USD/INR, Brent crude, India VIX")
+                "- **Market factors:** Nifty 50, Nifty Bank, USD/INR, Brent crude, India VIX"))
     if "<your-username>" not in GITHUB_URL:
         st.markdown(f"**Source code:** [{GITHUB_URL}]({GITHUB_URL})")
 
-    st.warning("**Disclaimer:** This app is for education and research only. It is not investment advice. "
-               "Stock prices can go down as well as up; past performance does not guarantee future returns.")
+    st.warning(_t("**Disclaimer:** This app is for education and research only. It is not investment advice. "
+               "Stock prices can go down as well as up; past performance does not guarantee future returns."))
     footer()
