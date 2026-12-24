@@ -18,6 +18,7 @@ def transcribe(wav: bytes, lang: str = "en") -> str | None:
     except ImportError:
         return None
     rec = sr.Recognizer()
+    rec.operation_timeout = 8           # never leave the chat waiting on a slow reply
     try:
         with sr.AudioFile(io.BytesIO(wav)) as src:
             audio = rec.record(src)

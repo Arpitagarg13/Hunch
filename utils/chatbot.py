@@ -23,6 +23,7 @@ class Reply:
     state: dict = field(default_factory=dict)     # extra session_state values (e.g. pf_sel, goto_company)
     chips: list = field(default_factory=list)     # suggested follow-ups (English commands; shown translated)
     price_of: str | None = None                   # ticker whose price the UI should look up
+    calc: dict | None = None                      # numbers the UI should work out from prices (see parse_calc)
 
 
 # ----------------------------------------------------------------------------
@@ -316,8 +317,8 @@ def _names(tickers) -> str:
     return ", ".join(STOCK_UNIVERSE.get(tk, tk.replace(".NS", "")) for tk in tickers)
 
 
-DEFAULT_CHIPS = ["Help me pick stocks", "Build a low-risk portfolio", "Show IT stocks", "What is Sharpe ratio?",
-                 "Open Forecasts"]
+DEFAULT_CHIPS = ["Help me pick stocks", "Build a low-risk portfolio", "Average return of my stocks", "Show IT stocks",
+                 "What is Sharpe ratio?"]
 
 
 # ----------------------------------------------------------------------------
@@ -326,6 +327,79 @@ DEFAULT_CHIPS = ["Help me pick stocks", "Build a low-risk portfolio", "Show IT s
 def welcome() -> Reply:
     return Reply(t("Hi! I'm the Hunch assistant. I can open pages, pick stocks, build a portfolio and explain "
                    "terms. Try one of these, or type your own question."), chips=DEFAULT_CHIPS)
+
+
+# ----------------------------------------------------------------------------
+# Calculations ("average return of my stocks over 6 months", "volatility of TCS")
+# ----------------------------------------------------------------------------
+METRIC_WORDS = {
+    "avgprice": ["average price", "average prices", "avg price", "avg prices", "mean price", "mean prices",
+                 "average share price", "average share prices", "average stock price", "average stock prices",
+                 "average closing price", "average closing prices", "average cost", "औसत भाव", "औसत कीमत",
+                 "औसत दाम", "ಸರಾಸರಿ ಬೆಲೆ"],
+    "sharpe": ["sharpe", "शार्प", "ಶಾರ್ಪ್"],
+    "beta": ["beta", "बीटा", "ಬೀಟಾ"],
+    "drawdown": ["drawdown", "draw down", "worst fall", "biggest fall", "biggest drop", "max fall", "गिरावट",
+                 "ಕುಸಿತ"],
+    "volatility": ["volatility", "volatile", "risky", "riskiest", "how risky", "risk", "अस्थिरता", "जोखिम",
+                   "ಏರಿಳಿತ", "ಅಪಾಯ"],
+    "return": ["return", "returns", "gain", "gains", "growth", "grown", "grew", "performance", "performed", "perform",
+               "earned", "profit", "रिटर्न", "मुनाफ़ा", "मुनाफा", "लाभ", "कमाई", "बढ़त", "ಆದಾಯ", "ರಿಟರ್ನ್", "ಲಾಭ",
+               "ಗಳಿಕೆ"],
+}
+DAILY = ["daily", "per day", "a day", "each day", "रोज़", "रोज", "दैनिक", "ದೈನಂದಿನ", "ಪ್ರತಿದಿನ"]
+CALC_CUES = ["average", "avg", "mean", "calculate", "compute", "how much", "what was", "what's the", "what is the",
+             "tell me the", "show me the", "give me the", "my", "watchlist", "these", "each", "all", "best", "worst",
+             "highest", "lowest", "top", "most", "least", "over", "last", "past", "this year", "since", "ytd",
+             "which", "औसत", "कितना", "कितनी", "कितने", "मेरे", "मेरी", "सबसे", "पिछले", "इस साल", "ಸರಾಸರಿ", "ಎಷ್ಟು",
+             "ನನ್ನ", "ಅತ್ಯುತ್ತಮ", "ಕಳೆದ", "ಯಾವ"]
+_NUM = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "ten": 10,
+        "एक": 1, "दो": 2, "तीन": 3, "पाँच": 5, "पांच": 5, "छह": 6, "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ಐದು": 5,
+        "ಆರು": 6}
+_UNITS = [(r"days?|दिन|ದಿನ\S*", 1 / 365.25), (r"weeks?|हफ़्ते|हफ्ते|सप्ताह|ವಾರ\S*", 7 / 365.25),
+          (r"months?|महीन\S*|ತಿಂಗಳ\S*", 1 / 12), (r"years?|yrs?|साल|वर्ष\S*|ವರ್ಷ\S*", 1.0)]
+
+
+def parse_period(text: str):
+    """(years, English label) from 'last 6 months', '5 years', 'this year'...; years None = whole history."""
+    if _has(text, ["this year", "ytd", "year to date", "इस साल", "ಈ ವರ್ಷ"]):
+        return "ytd", "This year so far", None
+    if _has(text, ["all time", "full history", "whole history", "since 2021", "full sample", "पूरा", "ಪೂರ್ಣ"]):
+        return None, "Full history (since Jan-2021)", None
+    num = r"(\d+(?:\.\d+)?|" + "|".join(map(re.escape, _NUM)) + r")"
+    for unit, scale in _UNITS:
+        m = re.search(num + r"\s*(?:" + unit + r")(?![a-z])", text)
+        if m:
+            n = float(m.group(1)) if m.group(1)[0].isdigit() else _NUM[m.group(1)]
+            word = {1 / 365.25: "day", 7 / 365.25: "week", 1 / 12: "month", 1.0: "year"}[scale]
+            return n * scale, "Last {n} " + word + ("s" if n != 1 else ""), n
+    if re.search(r"(?<![a-z])(year|yearly|annual)(?![a-z])|साल|ವರ್ಷ", text):
+        return 1.0, "Last {n} year", 1
+    if re.search(r"(?<![a-z])month(?![a-z])|महीने|ತಿಂಗಳ", text):
+        return 1 / 12, "Last {n} month", 1
+    return 1.0, "Last {n} year", 1
+
+
+def parse_calc(text: str, stocks: list, sector: str | None, term: str | None):
+    """Return a calc request, or None when the message isn't asking for numbers."""
+    metric = next((m for m, words in METRIC_WORDS.items() if _has(text, words)), None)
+    if metric == "avgprice" and _has(text, METRIC_WORDS["return"]):
+        metric = "return"                       # "average price returns" asks about returns
+    if metric is None:
+        return None
+    has_period = bool(re.search(r"\d", text)) or _has(text, ["this year", "ytd", "all time", "इस साल", "ಈ ವರ್ಷ"])
+    cue = _has(text, CALC_CUES) or has_period or stocks or sector
+    if not cue:
+        return None
+    # "what is volatility?" with nothing else is a definition, not a calculation
+    if term and not (stocks or sector or has_period or _has(text, ["my", "average", "avg", "mean", "calculate",
+                                                                    "watchlist", "मेरे", "औसत", "ನನ್ನ", "ಸರಾಸರಿ"])):
+        return None
+    years, label, n = parse_period(text)
+    tickers = list(stocks) or (list(PRESETS[sector]) if sector else None)
+    return {"metric": "daily" if metric == "return" and _has(text, DAILY) else metric,
+            "tickers": tickers[:12] if tickers else None, "years": years, "period": label, "n": n,
+            "sector": sector}
 
 
 def respond(message: str, current: list) -> Reply:
@@ -388,6 +462,13 @@ def respond(message: str, current: list) -> Reply:
     if _has(text, ["split equally", "equal weight", "बराबर बाँटो", "ಸಮಾನವಾಗಿ ಹಂಚು"]):
         return Reply(t("Switched the Portfolio Builder to the **Equal split**."), goto="portfolio",
                      state={"pf_sel": "Equal Weight"})
+
+    # --- calculations from prices ---
+    if not _has(text, ADD + REMOVE):
+        calc = parse_calc(text, stocks, sector, term)
+        if calc:
+            return Reply("", calc=calc, chips=["Volatility of my stocks", "Average return over 5 years",
+                                               "Open Risk & Returns"])
 
     # --- remove stocks ---
     if _has(text, REMOVE) and stocks:

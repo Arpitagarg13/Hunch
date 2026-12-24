@@ -615,8 +615,18 @@ _BASE_CSS = """
   .st-key-chatfab button p { font-weight: 700; color: #fff !important; }
   @media (hover: hover) { .st-key-chatfab button:hover { transform: translateY(-2px);
       box-shadow: 0 14px 32px color-mix(in srgb, var(--ss-primary2) 55%, transparent); } }
-  @media (max-width: 768px) { .st-key-chatfab { right: 14px; bottom: 18px; }
-      .st-key-chatfab button { padding: 9px 14px !important; } }
+  /* phones: Streamlit Cloud keeps its own buttons ("Manage app", "Hosted with Streamlit") in the bottom-right
+     corner, so the chat button moves to the free bottom-left corner, above the iPhone home bar, and pages get
+     room at the bottom so it never covers the last line */
+  @media (max-width: 768px) {
+      .st-key-chatfab { right: auto; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+      .st-key-chatfab button { padding: 8px 14px !important; }
+      .st-key-chatfab button p { font-size: .9rem; }
+      /* chat window on a phone: keep the typing box and mic on screen */
+      .st-key-chat_log_box { height: auto !important; max-height: 34vh !important; min-height: 120px; }
+      .st-key-chat_chips { gap: .35rem !important; }
+      .st-key-chat_chips button { padding: 1px 10px !important; }
+      .st-key-chat_chips button p { font-size: .8rem; } }
   .st-key-chat_chips { flex-wrap: wrap !important; }
   .st-key-chat_chips button { border-radius: 999px !important; padding: 2px 12px !important; min-height: 0 !important;
       border: 1px solid color-mix(in srgb, var(--ss-primary2) 40%, var(--ss-border)) !important; }
@@ -763,7 +773,7 @@ _BASE_CSS = """
 
   /* ---------- Phones and small tablets ---------- */
   @media (max-width: 768px) {
-    [data-testid="stMainBlockContainer"] { padding: 3.2rem .9rem 3rem !important; }
+    [data-testid="stMainBlockContainer"] { padding: 3.2rem .9rem 6rem !important; }   /* room under the chat button */
     [data-testid="stSidebar"] { background: var(--ss-side); -webkit-backdrop-filter: none; backdrop-filter: none; }
     [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] { gap: .7rem; }
     h1 { font-size: 1.65rem !important; line-height: 1.2 !important; }
