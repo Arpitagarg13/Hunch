@@ -4,7 +4,8 @@ import streamlit as st
 
 from modules.common import get_data, name
 from utils import chatbot
-from utils.i18n import t as _t, tf as _tf
+from utils.i18n import lang as _lang, t as _t, tf as _tf
+from utils.speech import transcribe
 
 
 def _price_answer(tk: str) -> str:
@@ -55,8 +56,26 @@ def _handle(message: str, shown: str | None = None):
         st.session_state["_chat_toast"] = text
 
 
+def _say(text: str):
+    st.session_state.setdefault("chat_log", []).append({"role": "assistant", "text": text, "chips": []})
+
+
 def _on_input():
-    _handle(st.session_state.get("chat_in", ""))
+    value = st.session_state.get("chat_in")
+    if value is None:
+        return
+    text = getattr(value, "text", value) or ""
+    audio = getattr(value, "audio", None)
+    if audio is not None and not text.strip():
+        heard = transcribe(audio.getvalue(), _lang())
+        if heard is None:
+            _say(_t("Voice input isn't available right now. Please type your question."))
+        elif not heard:
+            _say(_t("Sorry, I couldn't hear that clearly. Try again, or type your question."))
+        else:
+            _handle(heard, shown=f":material/mic: {heard}")
+        return
+    _handle(text)
 
 
 def _on_chip(cmd: str):
@@ -77,8 +96,8 @@ def _body():
         with st.container(horizontal=True, gap="small", key="chat_chips"):
             for i, c in enumerate(chips):
                 st.button(_t(c), key=f"chip_{len(log)}_{i}", on_click=_on_chip, args=(c,), type="secondary")
-    st.chat_input(_t("Ask me anything…"), key="chat_in", on_submit=_on_input)
-    st.caption(_t("A simple built-in helper: it follows commands and explains terms. For education, not advice."))
+    st.chat_input(_t("Ask me anything…"), key="chat_in", on_submit=_on_input, accept_audio=True)
+    st.caption(_t("A simple built-in helper: type or tap the mic to speak. It follows commands and explains terms. For education, not advice."))
     if st.session_state.pop("_chat_apply", False):
         st.rerun()                          # full rerun: apply the new watchlist / open the page
 

@@ -136,6 +136,13 @@ ALIASES = {
     "hal": "HAL.NS", "bel": "BEL.NS", "irctc": "IRCTC.NS", "lic": "LICI.NS", "dlf": "DLF.NS",
     "एचडीएफसी": "HDFCBANK.NS", "आईसीआईसीआई": "ICICIBANK.NS", "इन्फोसिस": "INFY.NS", "रिलायंस": "RELIANCE.NS",
     "टीसीएस": "TCS.NS", "ಇನ್ಫೋಸಿಸ್": "INFY.NS", "ರಿಲಯನ್ಸ್": "RELIANCE.NS", "ಟಿಸಿಎಸ್": "TCS.NS",
+    # spellings speech recognition tends to produce
+    "इंफोसिस": "INFY.NS", "विप्रो": "WIPRO.NS", "एसबीआई": "SBIN.NS", "स्टेट बैंक": "SBIN.NS", "कोटक": "KOTAKBANK.NS",
+    "एक्सिस बैंक": "AXISBANK.NS", "आईसीआईसीआई बैंक": "ICICIBANK.NS", "एचसीएल": "HCLTECH.NS", "टेक महिंद्रा": "TECHM.NS",
+    "एयरटेल": "BHARTIARTL.NS", "आईटीसी": "ITC.NS", "मारुति": "MARUTI.NS", "टाटा मोटर्स": "TATAMOTORS.NS",
+    "ವಿಪ್ರೋ": "WIPRO.NS", "ವಿಪ್ರೊ": "WIPRO.NS", "ಎಸ್‌ಬಿಐ": "SBIN.NS", "ಎಸ್ಬಿಐ": "SBIN.NS", "ಕೋಟಕ್": "KOTAKBANK.NS",
+    "ಆಕ್ಸಿಸ್ ಬ್ಯಾಂಕ್": "AXISBANK.NS", "ಎಚ್‌ಡಿಎಫ್‌ಸಿ": "HDFCBANK.NS", "ಎಚ್ಡಿಎಫ್ಸಿ": "HDFCBANK.NS", "ಐಸಿಐಸಿಐ": "ICICIBANK.NS",
+    "ಎಚ್‌ಸಿಎಲ್": "HCLTECH.NS", "ಏರ್‌ಟೆಲ್": "BHARTIARTL.NS", "ಐಟಿಸಿ": "ITC.NS", "ಮಾರುತಿ": "MARUTI.NS",
 }
 # Symbols that are also everyday words: only matched when typed in capitals
 _WORDY = {"OIL", "IDEA", "NH", "LT", "BEL", "ACC", "UBL", "CUB", "SAIL", "HAL", "BSE", "MCX", "GAIL", "UPL", "VBL",

@@ -465,4 +465,7 @@ ROWS = [
     ('₹100 invested on {start} — value in {month}', '{start} को लगाए ₹100 — {month} में मूल्य', '{start} ರಂದು ಹೂಡಿದ ₹100 — {month} ರಲ್ಲಿ ಮೌಲ್ಯ'),
     ('₹100 invested on {start}', '{start} को लगाए ₹100', '{start} ರಂದು ಹೂಡಿದ ₹100'),
     ('as of {date}', '{date} तक', '{date} ರವರೆಗೆ'),
+    ('A simple built-in helper: type or tap the mic to speak. It follows commands and explains terms. For education, not advice.', 'एक सरल बिल्ट-इन सहायक: लिखें या बोलने के लिए माइक दबाएँ। यह आदेश मानता है और शब्दों को समझाता है। शिक्षा के लिए, सलाह नहीं।', 'ಸರಳ ಅಂತರ್ನಿರ್ಮಿತ ಸಹಾಯಕ: ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮಾತನಾಡಲು ಮೈಕ್ ಒತ್ತಿ. ಇದು ಆದೇಶಗಳನ್ನು ಪಾಲಿಸುತ್ತದೆ ಮತ್ತು ಪದಗಳನ್ನು ವಿವರಿಸುತ್ತದೆ. ಶಿಕ್ಷಣಕ್ಕಾಗಿ, ಸಲಹೆಯಲ್ಲ.'),
+    ("Voice input isn't available right now. Please type your question.", 'अभी आवाज़ से इनपुट उपलब्ध नहीं है। कृपया अपना सवाल लिखें।', 'ಈಗ ಧ್ವನಿ ಇನ್\u200cಪುಟ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಟೈಪ್ ಮಾಡಿ.'),
+    ("Sorry, I couldn't hear that clearly. Try again, or type your question.", 'माफ़ कीजिए, मैं ठीक से सुन नहीं पाया। फिर से बोलें, या अपना सवाल लिखें।', 'ಕ್ಷಮಿಸಿ, ನನಗೆ ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಟೈಪ್ ಮಾಡಿ.'),
 ]
