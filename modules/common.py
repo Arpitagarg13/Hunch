@@ -354,7 +354,7 @@ def share_menu(slot=None):
 def explain(key: str):
     """Plain-language note under a chart, shown when "Explain charts" is on in Settings."""
     note = CHART_NOTES.get(key)
-    if note and st.session_state.get("explain_charts", False):
+    if note and st.session_state.get("explain_charts", True):
         st.markdown(f"<div class='ss-explain'><b>{_t('How to read this')}</b>{_t(note)}</div>", unsafe_allow_html=True)
 
 
@@ -383,7 +383,7 @@ def skeleton(cards: int = 4, chart: bool = True) -> str:
 
 
 def show_technical() -> bool:
-    return bool(st.session_state.get("show_technical", False))
+    return bool(st.session_state.get("show_technical", True))
 
 
 def technical(title: str = "Technical details (for analysts)"):

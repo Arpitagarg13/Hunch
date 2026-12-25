@@ -28,6 +28,9 @@ st.set_page_config(
 
 if "ui_theme" not in st.session_state:
     st.session_state["ui_theme"] = "Hunch Classic"
+# "Explain charts" and "Show technical details" start switched on; visitors can turn them off in Settings.
+st.session_state.setdefault("explain_charts", True)
+st.session_state.setdefault("show_technical", True)
 inject_css()
 _assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 _slug = st.session_state["ui_theme"].lower().replace(" ", "_")
