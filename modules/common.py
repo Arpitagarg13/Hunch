@@ -26,8 +26,6 @@ from urllib.parse import quote
 THEMES = {
     "Hunch Classic": dict(primary="#1F4E8C", primary2="#2F6DB5", primary_dark="#7FB2F0", hero1="#163A6B",
                           bg="#FAF6EE", card="#FFFDF8", side="#F3ECDD", border="#ECE3D0", chip="#E3ECF8"),
-    "Clean White": dict(primary="#1F4E8C", primary2="#2F6DB5", primary_dark="#7FB2F0", hero1="#163A6B",
-                        bg="#FFFFFF", card="#F7F9FC", side="#F1F4F9", border="#E3E8EF", chip="#E3ECF8"),
     "NMIMS Red": dict(primary="#A4161A", primary2="#D62828", primary_dark="#F28B82", hero1="#6B0F12",
                       bg="#FFFBF7", card="#FFFFFF", side="#F7ECE6", border="#EEDFD6", chip="#F8E1E1"),
     "Forest Green": dict(primary="#1E5631", primary2="#2E8B57", primary_dark="#7CCB98", hero1="#123B22",
@@ -90,8 +88,9 @@ _THEME_SLUGS = {n.lower().replace(" ", "-"): n for n in THEMES}
 def theme_init():
     """Choose the theme before anything is drawn: backup copy, then the link, then Hunch Classic."""
     if st.session_state.get("ui_theme") not in THEMES:
-        st.session_state["ui_theme"] = (st.session_state.get("_theme_prev")
-                                        or _THEME_SLUGS.get(str(st.query_params.get("theme", "")).lower(), "Hunch Classic"))
+        prev = st.session_state.get("_theme_prev")        # a removed theme (e.g. Clean White) falls back to Classic
+        st.session_state["ui_theme"] = (prev if prev in THEMES
+                                        else _THEME_SLUGS.get(str(st.query_params.get("theme", "")).lower(), "Hunch Classic"))
     _theme_sync()
 
 

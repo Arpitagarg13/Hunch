@@ -61,7 +61,7 @@ Group 10 · Financial Analytics · NMIMS Bengaluru · Faculty mentor: Dr. Neha C
 - **Any stock:** compare 2–8 NSE companies, pick a ready-made basket (banks, IT, FMCG, Nifty heavyweights) or type any symbol.
 - **10-year bank fundamentals** (FY17–FY26) for 11 banks from Bloomberg, with peer comparison; a 4–5 year track record for every other company.
 - **Plain language first:** analyst output appears only when *Show technical details* is switched on.
-- **Themes:** Hunch Classic, Clean White, NMIMS Red, Forest Green — plus dark mode.
+- **Themes:** Hunch Classic, NMIMS Red, Forest Green, Deep Space — plus dark mode.
 - **Download any table** as CSV.
 
 ---
