@@ -10,12 +10,13 @@ import os
 import numpy as np
 import pandas as pd
 
-from utils.config import DEFAULT_STOCKS, FACTORS, START_DATE
+from utils.config import DEFAULT_STOCKS, FACTORS, PROJECT_BANKS, START_DATE
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 PRICES_CSV = os.path.join(DATA_DIR, "prices.csv")
 VOLUME_CSV = os.path.join(DATA_DIR, "volume.csv")
-ALL_TICKERS = list(DEFAULT_STOCKS) + list(FACTORS)
+SNAPSHOT_STOCKS = list(dict.fromkeys(list(DEFAULT_STOCKS) + list(PROJECT_BANKS)))   # what the offline backup holds
+ALL_TICKERS = SNAPSHOT_STOCKS + list(FACTORS)
 
 
 def download_live(tickers=None, start: str = START_DATE, end: str | None = None):

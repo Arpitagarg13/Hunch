@@ -234,7 +234,7 @@ def render():
     st.subheader(_t("How to use this app"))
     g = st.columns(4)
     guide = [
-        ("1 · Pick your stocks", "Use the <b>Watchlist</b> in the sidebar. We start with four banks — add any NSE "
+        ("1 · Pick your stocks", "Use the <b>Watchlist</b> in the sidebar. We start with the Nifty heavyweights — add any NSE "
                                  "company or pick a ready-made basket.", None, None),
         ("2 · Learn about a company", "What it does, key numbers, price history, financial track record and the "
                                       "latest news.", "company", "Company Profile"),

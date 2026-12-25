@@ -12,7 +12,7 @@ import streamlit as st
 from utils.i18n import LANGS, lang as ui_lang, t as _t, tf as _tf
 
 from utils.data import market_clock
-from utils.config import (APP_NAME, DEFAULT_STOCKS, GROUP_MEMBERS, GROUP_NAME, MAX_STOCKS, PRESETS, RISK_FREE,
+from utils.config import (APP_NAME, DEFAULT_STOCKS, PROJECT_BANKS, GROUP_MEMBERS, GROUP_NAME, MAX_STOCKS, PRESETS, RISK_FREE,
                           SCHOOL, STOCK_UNIVERSE, WINDOWS, INDEX_NAMES)
 from utils.data import load_data
 from utils.glossary import CHART_NOTES, GLOSSARY, PAGE_TERMS
@@ -79,6 +79,58 @@ def T() -> dict:
     else:
         base.update(LIGHT)
     return base
+
+
+# ---------- Theme memory ----------
+# The theme is kept three ways, like the language: the widget value, a backup copy (page switches can drop
+# widget values) and ?theme= in the link (survives a reload; shared links open in the same theme).
+_THEME_SLUGS = {n.lower().replace(" ", "-"): n for n in THEMES}
+
+
+def theme_init():
+    """Choose the theme before anything is drawn: backup copy, then the link, then Hunch Classic."""
+    if st.session_state.get("ui_theme") not in THEMES:
+        st.session_state["ui_theme"] = (st.session_state.get("_theme_prev")
+                                        or _THEME_SLUGS.get(str(st.query_params.get("theme", "")).lower(), "Hunch Classic"))
+    _theme_sync()
+
+
+def _theme_sync():
+    name = st.session_state.get("ui_theme", "Hunch Classic")
+    st.session_state["_theme_prev"] = name
+    slug = name.lower().replace(" ", "-")
+    if name == "Hunch Classic":
+        st.query_params.pop("theme", None)
+    elif st.query_params.get("theme") != slug:
+        st.query_params["theme"] = slug
+
+
+# Light/dark watcher. Streamlit recolours its own widgets in the browser the moment dark mode changes
+# (device setting or the ⋮ menu), but Hunch's colours are chosen in Python. This invisible component notices
+# the change and asks for a rerun, so both always match (no white text on a light page).
+_MODE_JS = """
+export default function(component) {
+  const { data, setTriggerValue } = component;
+  const w = window;
+  function read() {
+    const app = document.querySelector('[data-testid="stApp"]');
+    if (!app) return data.server;
+    const m = (getComputedStyle(app).color.match(/[0-9.]+/g) || [0, 0, 0]).map(Number);
+    return (m[0] * .299 + m[1] * .587 + m[2] * .114) > 140 ? 'dark' : 'light';
+  }
+  if (w.__ssModeTimer) clearInterval(w.__ssModeTimer);
+  w.__ssModeTimer = setInterval(function () {
+    const now = read(), pair = data.server + '>' + now;
+    if (now !== data.server && w.__ssModeSent !== pair) { w.__ssModeSent = pair; setTriggerValue('mode', now); }
+  }, 300);
+}
+"""
+_mode_component = st.components.v2.component("hunch_mode_watch", js=_MODE_JS)
+
+
+def mode_watch():
+    with st.sidebar:
+        _mode_component(key="mode_watch", data={"server": "dark" if is_dark() else "light"}, on_mode_change=lambda: None)
 
 
 def is_space() -> bool:
@@ -225,7 +277,7 @@ def _stocks_from_url() -> list:
 
 
 def _stocks_to_url(chosen: list):
-    """Keep the address bar in step with the current pick (plain address for the default banks)."""
+    """Keep the address bar in step with the current pick (plain address for the default stocks)."""
     value = ",".join(t.replace(".NS", "") for t in chosen)
     if list(chosen) == list(DEFAULT_STOCKS):
         if "stocks" in st.query_params:
@@ -289,7 +341,7 @@ def stock_picker():
         if st.session_state.get("_picker_msg"):
             st.caption(st.session_state.pop("_picker_msg"))
     if len(chosen) < 2:
-        box.warning(_t("Pick at least 2 stocks — showing the default banks for now."))
+        box.warning(_t("Pick at least 2 stocks — showing the default stocks for now."))
         chosen = list(DEFAULT_STOCKS)
     st.session_state["selected_stocks"] = list(chosen)
     st.session_state["_watchlist"] = list(st.session_state["stock_multiselect"])
@@ -303,7 +355,7 @@ def stock_picker():
 def settings_menu(themes: dict):
     """Theme, technical details, offline mode and refresh, tucked into one popover at the bottom of the sidebar."""
     with st.sidebar.popover(_t("Settings"), icon=":material/settings:", width="stretch", key="settings_pop"):
-        st.selectbox(_t("Theme"), list(themes), key="ui_theme",
+        st.selectbox(_t("Theme"), list(themes), key="ui_theme", on_change=_theme_sync,
                      help=_t("Colour style of the app. Dark mode follows your device setting, or switch it "
                              "from the ⋮ menu (top right) → Settings."))
         st.toggle(_t("Animated background"), key="anim_bg", value=st.session_state.get("anim_bg", True),
@@ -439,8 +491,13 @@ def data_or_stop():
         st.warning(_tf("No price data found for: {names}. Check the symbol, or switch off Offline mode to fetch it live.",
                        names=", ".join(name(t) for t in missing)))
         keep = [t for t in sel if t not in missing]
+        if len(keep) < 2:                               # e.g. the saved backup predates the new default stocks
+            backup = [t for t in PROJECT_BANKS if t in close and not close[t].dropna().empty]
+            if len(backup) >= 2:
+                st.info(_t("Showing the Group 10 project banks from the saved data instead."))
+                keep = backup
         if len(keep) < 2:
-            st.error(_t("At least two stocks with price data are needed. Add another stock or reset to the 4 banks."))
+            st.error(_t("At least two stocks with price data are needed. Add another stock or reset to the default stocks."))
             st.stop()
         st.session_state["selected_stocks"] = keep      # analyse only stocks that have data
     for en in ("Live · Yahoo Finance", "Saved snapshot"):
@@ -1066,7 +1123,7 @@ _BG_JS = """
     if (acc < 1 / FPS) return;
     t0 += acc; draw(acc); acc = 0;
   }
-  colours(); size(); w.setInterval(colours, 1000);
+  colours(); size(); w.setInterval(colours, 300);
   w.addEventListener('resize', function () { size(); if (still) draw(0); });
   if (still) { draw(0); w.setInterval(function () { draw(0); }, 1000); } else w.requestAnimationFrame(frame);
 })();
@@ -1092,12 +1149,15 @@ def inject_css():
                --ss-side: {t['side']}; --ss-border: {t['border']}; --ss-text: {t['text']}; --ss-muted: {t['muted']};
                --ss-chip: {t['chip']}; --ss-hero1: {t['hero1']}; }}
       {_BASE_CSS}
+      .st-key-mode_watch {{ display: none !important; }}
       .ss-bg-canvas {{ position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none;
                       display: {"block" if st.session_state.get("anim_bg", True) else "none"}; }}
       [data-testid="stAppViewContainer"] {{ z-index: 1; background: transparent; }}
       {_SPACE_CSS if is_space() else ""}
       {_SPACE_DARK_CSS if is_space() and is_dark() else ""}
       {_BG_ON_CSS if st.session_state.get("anim_bg", True) else ""}
+      [data-testid="stSidebar"] {{ background: color-mix(in srgb, var(--ss-side) 80%, transparent) !important;
+                                   border-right: 1px solid color-mix(in srgb, var(--ss-border) 70%, transparent); }}
       /* recolour Streamlit's built-in blue widget accents to the theme colour (greys and text unaffected) */
       [data-testid="stMultiSelectTagsContainer"] span[role="group"] > span {{ background-color: #2F6DB5 !important; color: #fff !important;
           border-radius: 999px !important; }}

@@ -6,7 +6,7 @@ from modules import (about, algorithmic_trading, ardl, backtester, company, fore
                      investor_advice, sectors, what_if,
                      portfolio, risk_returns, stock_ml)
 from modules.chat import apply_pending_navigation, chat_launcher
-from modules.common import THEMES, inject_css, language_picker, settings_menu, share_menu, stock_picker
+from modules.common import THEMES, inject_css, mode_watch, theme_init, language_picker, settings_menu, share_menu, stock_picker
 from utils.i18n import t as _t
 from utils.config import APP_NAME, GROUP_NAME, SCHOOL
 
@@ -26,8 +26,7 @@ st.set_page_config(
 # ########## END CUSTOMIZATION ZONE ##########
 # ============================================================
 
-if "ui_theme" not in st.session_state:
-    st.session_state["ui_theme"] = "Hunch Classic"
+theme_init()                              # backup copy, then ?theme= in the link, then Hunch Classic
 # "Explain charts" and "Show technical details" start switched on; visitors can turn them off in Settings.
 st.session_state.setdefault("explain_charts", True)
 st.session_state.setdefault("show_technical", True)
@@ -81,6 +80,7 @@ language_picker()
 stock_picker()
 share_slot = st.sidebar.container()          # filled after the page runs, so the link includes its choices
 settings_menu(THEMES)
+mode_watch()
 apply_pending_navigation(st.session_state["_pages"], nav.url_path)   # the assistant asked to open a page
 
 chat_launcher()                              # floating "Ask Hunch" button (fixed position, any page)

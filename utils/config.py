@@ -31,17 +31,29 @@ GITHUB_URL = "https://github.com/<your-username>/<your-repo>"   # <-- paste your
 # ----------------------------------------------------------------------------
 # STOCKS  (Yahoo Finance NSE tickers)
 # ----------------------------------------------------------------------------
-# Default selection: the four banks of the Group 10 project
+# Default selection when the app opens: the Nifty heavyweights (the largest companies in the Nifty 50)
 DEFAULT_STOCKS = {
+    "RELIANCE.NS": "Reliance Industries",
+    "HDFCBANK.NS": "HDFC Bank",
+    "TCS.NS": "Tata Consultancy Services",
+    "INFY.NS": "Infosys",
+    "ICICIBANK.NS": "ICICI Bank",
+    "BHARTIARTL.NS": "Bharti Airtel",
+    "ITC.NS": "ITC",
+    "LT.NS": "Larsen & Toubro",
+}
+# The four banks of the Group 10 project: still in the offline snapshot and one click away as a basket
+PROJECT_BANKS = {
     "BANDHANBNK.NS": "Bandhan Bank",
     "ICICIBANK.NS": "ICICI Bank",
     "KOTAKBANK.NS": "Kotak Mahindra Bank",
     "AXISBANK.NS": "Axis Bank",
 }
-BANKS = DEFAULT_STOCKS            # kept for backward compatibility
+BANKS = PROJECT_BANKS             # kept for backward compatibility
 
 # Popular NSE stocks users can add with one click (any other NSE ticker can be typed in)
 STOCK_UNIVERSE = {
+    **PROJECT_BANKS,
     **DEFAULT_STOCKS,
     "HDFCBANK.NS": "HDFC Bank",
     "SBIN.NS": "State Bank of India",
@@ -156,6 +168,7 @@ STOCK_UNIVERSE.update({k: v for k, v in BASKET_NAMES.items() if k not in STOCK_U
 
 _B = lambda *s: [f"{x}.NS" for x in s]
 PRESETS = {
+    "Group 10 · Project banks": list(PROJECT_BANKS),
     # Banks & finance
     "Banks · Large private": _B("HDFCBANK", "ICICIBANK", "KOTAKBANK", "AXISBANK", "INDUSINDBK"),
     "Banks · Mid-size private": _B("BANDHANBNK", "FEDERALBNK", "IDFCFIRSTB", "RBLBANK", "YESBANK", "CUB"),
