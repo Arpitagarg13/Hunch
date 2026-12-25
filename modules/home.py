@@ -240,8 +240,8 @@ def render():
                                       "latest news.", "company", "Company Profile"),
         ("3 · Check risk & build a portfolio", "How risky each stock is and the best way to mix them.",
          "portfolio", "Portfolio Builder"),
-        ("4 · See forecasts & advice", "Price and volatility forecasts, today's trading signals and our overall "
-                                       "view.", "advice", "Investor Advice"),
+        ("4 · See forecasts & insights", "Price and volatility forecasts, what classic trading rules say today and "
+                                         "an overall score.", "advice", "Learning Insights"),
     ]
     page_objs = st.session_state.get("_pages", {})
     for i, (col, (h, t, target, label)) in enumerate(zip(g, guide)):

@@ -6,7 +6,7 @@ import streamlit as st
 
 from utils.i18n import t as _t
 
-from modules.common import (color, data_or_stop, download_csv, empty_state, explain, footer, header, ink, name,
+from modules.common import (learning_notice, color, data_or_stop, download_csv, empty_state, explain, footer, header, ink, name,
                             rf_input, stocks, style)
 from utils import backtest_engine as be
 from utils.data import slice_window
@@ -29,6 +29,7 @@ def _param(col, label, spec, key):
 def render():
     header("Rule Backtester", "Build your own buy and sell rule, then see how it would have done on real prices.",
            page="backtest")
+    learning_notice()
     close, _ = data_or_stop()
     S = [t for t in stocks() if t in close and close[t].dropna().size > 260]
     if not S:

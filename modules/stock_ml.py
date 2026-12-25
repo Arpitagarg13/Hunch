@@ -10,7 +10,7 @@ import streamlit as st
 
 from utils.i18n import t as _t
 
-from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
+from modules.common import (learning_notice, explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
                             rf_input, show_technical, stocks, style, technical)
 from utils import stock_ml_engine as sme
 
@@ -46,9 +46,10 @@ def run_all(close, volume, tickers, test_share, rf, cost):
 
 
 def render():
-    header("ML Stock Predictor",
+    header("ML Experiment",
            "Can machine learning predict whether a share price will rise **tomorrow**? "
            "Logistic Regression, Decision Tree and Random Forest, tested on unseen recent data.", page="ml")
+    learning_notice()
     close, volume = data_or_stop()
 
     # ============================================================

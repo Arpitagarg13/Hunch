@@ -11,16 +11,17 @@ import streamlit as st
 from utils.i18n import t as _t
 from plotly.subplots import make_subplots
 
-from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
+from modules.common import (learning_notice, explain, BANK_COLORS, data_or_stop, download_csv, footer, header, ink, name, NEUTRAL,
                             rf_input, show_technical, stocks, style, technical, window_selector)
 from utils.data import slice_window
 from utils import algo_engine as ae
 
 
 def render():
-    header("Trading Signals",
+    header("Signal Lab",
            "What do classic trading rules (moving averages, MACD, RSI) say today — and would they "
            "have beaten simply buying and holding?", page="signals")
+    learning_notice()
     close, volume = data_or_stop()
     BANKS = stocks()
 

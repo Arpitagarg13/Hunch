@@ -9,7 +9,7 @@ import streamlit as st
 
 from utils.i18n import t as _t
 
-from modules.common import (explain, color, data_or_stop, download_csv, footer, header, ink, name, show_technical,
+from modules.common import (learning_notice, explain, color, data_or_stop, download_csv, footer, header, ink, name, show_technical,
                             stocks, style, technical, window_selector)
 from utils.data import slice_window
 from utils import forecast_engine as fe
@@ -29,6 +29,7 @@ def run_vol(series: pd.Series, horizon: int):
 def render():
     header("Forecasts", "Where could the price go next month, and how bumpy might the ride be? "
            "Built with ARMA/ARIMA (price) and ARCH/GARCH (volatility) models.", page="forecasts")
+    learning_notice()
     close, _ = data_or_stop()
     S = stocks()
     c1, c2, c3 = st.columns([1.3, 2, 1])

@@ -58,10 +58,10 @@ pages = {
         st.Page(sectors.render, title=_t("Sector View"), icon=":material/category:", url_path="sectors"),
     ],
     _t("Act"): [
-        st.Page(algorithmic_trading.render, title=_t("Trading Signals"), icon=":material/candlestick_chart:", url_path="signals"),
+        st.Page(algorithmic_trading.render, title=_t("Signal Lab"), icon=":material/candlestick_chart:", url_path="signals"),
         st.Page(backtester.render, title=_t("Rule Backtester"), icon=":material/science:", url_path="backtest"),
-        st.Page(stock_ml.render, title=_t("ML Predictor"), icon=":material/smart_toy:", url_path="ml"),
-        st.Page(investor_advice.render, title=_t("Investor Advice"), icon=":material/lightbulb:", url_path="advice"),
+        st.Page(stock_ml.render, title=_t("ML Experiment"), icon=":material/smart_toy:", url_path="ml"),
+        st.Page(investor_advice.render, title=_t("Learning Insights"), icon=":material/lightbulb:", url_path="advice"),
     ],
     _t("About"): [
         st.Page(about.render, title=_t("About Us"), icon=":material/groups:", url_path="about"),

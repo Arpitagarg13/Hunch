@@ -45,13 +45,13 @@ PAGES = {   # url_path: (English title, words that point to it)
     "macro": ("Macro Impact", ["macro", "macro impact", "interest rate", "crude oil", "inflation", "मैक्रो",
                                "ಸ್ಥೂಲ"]),
     "sectors": ("Sector View", ["sector view", "sector page", "sectors", "सेक्टर", "ವಲಯ ನೋಟ"]),
-    "signals": ("Trading Signals", ["trading signals", "signals", "signal", "buy sell signal", "सिग्नल",
+    "signals": ("Signal Lab", ["signal lab", "trading signals", "signals", "signal", "buy sell signal", "सिग्नल",
                                     "ಟ್ರೇಡಿಂಗ್ ಸಂಕೇತ", "ಸಂಕೇತ"]),
     "backtest": ("Rule Backtester", ["backtester", "backtest", "my own rule", "test a rule", "test my rule",
                                      "बैकटेस्ट", "ಬ್ಯಾಕ್‌ಟೆಸ್ಟ್"]),
-    "ml": ("ML Predictor", ["ml predictor", "machine learning", "ml", "ai prediction", "predictor",
+    "ml": ("ML Experiment", ["ml experiment", "experiment", "ml predictor", "machine learning", "ml", "ai prediction", "predictor",
                             "मशीन लर्निंग", "ಯಂತ್ರ ಕಲಿಕೆ"]),
-    "advice": ("Investor Advice", ["investor advice", "advice", "should i buy", "recommendation", "सलाह",
+    "advice": ("Learning Insights", ["learning insights", "insights", "investor advice", "advice", "should i buy", "recommendation", "सलाह",
                                    "ಸಲಹೆ"]),
     "about": ("About Us", ["about us", "team", "who built", "who made", "टीम", "हमारे बारे में", "ನಮ್ಮ ಬಗ್ಗೆ", "ತಂಡ"]),
 }
@@ -176,10 +176,9 @@ FAQ = [   # (trigger words, English answer)
     (["offline", "no internet", "saved data", "ऑफलाइन", "ಆಫ್‌ಲೈನ್"],
      "**Offline mode** (Settings, bottom of the sidebar) uses the saved price snapshot instead of downloading live "
      "prices. The snapshot is refreshed automatically every weekday evening."),
-    (["data source", "where does the data", "where is the data", "source of data", "bloomberg", "yahoo",
+    (["data source", "where does the data", "where is the data", "source of data", "yahoo",
       "डेटा कहाँ", "ಡೇಟಾ ಎಲ್ಲಿಂದ"],
-     "Prices, company details and news come from Yahoo Finance. The 10-year bank fundamentals were collected "
-     "from a Bloomberg Terminal."),
+     "Prices, company details, financial statements and news all come from Yahoo Finance."),
     (["is this advice", "investment advice", "can i trust", "guarantee", "should i invest", "निवेश सलाह",
       "ಹೂಡಿಕೆ ಸಲಹೆ"],
      "Hunch is an educational project. Its numbers describe the past and models can be wrong, so treat them as "

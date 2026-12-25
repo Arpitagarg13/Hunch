@@ -1,0 +1,3 @@
+
+# Licensed data exports (e.g. Bloomberg): never commit them
+*.xlsx

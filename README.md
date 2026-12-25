@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-1F4E8C?logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/Built%20with-Streamlit-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit">
   <img src="https://img.shields.io/badge/Market-NSE%20India-0B8A3E" alt="NSE India">
-  <img src="https://img.shields.io/badge/Data-Yahoo%20Finance%20%7C%20Bloomberg-6A4CE2" alt="Data">
+  <img src="https://img.shields.io/badge/Data-Yahoo%20Finance-6A4CE2" alt="Data">
   <img src="https://img.shields.io/badge/NMIMS-Bengaluru-A4161A" alt="NMIMS Bengaluru">
 </p>
 
@@ -22,7 +22,7 @@
 
 **Hunch** is a free, easy-to-use web app that helps anyone research Indian (NSE) stocks the way professionals do.
 Pick any companies and Hunch shows what they do, how risky they are, the best way to combine them, where prices
-and volatility may head, what classic trading rules say today, and a plain-language recommendation.
+and volatility may head, what classic trading rules say today, and an overall score per stock — for learning, not advice.
 
 > **Try it now → [hunch-nmims.streamlit.app](https://hunch-nmims.streamlit.app/)**
 
@@ -47,19 +47,19 @@ Group 10 · Financial Analytics · NMIMS Bengaluru · Faculty mentor: Dr. Neha C
 | | Page | What it tells you | Methods |
 |---|---|---|---|
 | 🏠 | **Home** | Today's prices, best / worst performers, returns from 1 month to 5 years | Returns, volatility |
-| 🏢 | **Company Profile** | What the company does, key numbers, price history, financial track record, peer comparison, latest news | Yahoo Finance, Bloomberg fundamentals |
+| 🏢 | **Company Profile** | What the company does, key numbers, price history, financial track record, peer comparison, latest news | Yahoo Finance |
 | ⚖️ | **Risk & Returns** | Risk level, Sharpe, worst fall, bad-day loss, beta, rolling correlation | Sharpe, Sortino, VaR / CVaR, drawdown, rolling beta |
 | 🥧 | **Portfolio Builder** | Safest, best risk-reward and highest-return mixes as pie charts; build your own | Markowitz optimisation, efficient frontier, risk contribution, event study |
 | 🔮 | **Forecasts** | 30-day price range and expected volatility | ARMA, ARIMA, ARCH, GARCH, GJR-GARCH |
 | 🌐 | **Macro Impact** | How a stock reacts to the Nifty, rupee, oil and India VIX | ARDL bounds test (1Y vs 5Y), Koyck lag, Granger causality |
-| 🚦 | **Trading Signals** | Today's signal per stock, the best rule, an out-of-sample test | SMA 12/26, MACD, RSI, volume rules, walk-forward backtest |
-| 🤖 | **ML Predictor** | Can machine learning predict tomorrow's direction? | Logistic regression, decision tree, random forest |
-| 💡 | **Investor Advice** | One 0–100 score and a recommendation per stock | Weighted multi-factor scorecard |
+| 🚦 | **Signal Lab** | Today's signal per stock, the best rule, an out-of-sample test | SMA 12/26, MACD, RSI, volume rules, walk-forward backtest |
+| 🤖 | **ML Experiment** | Can machine learning predict tomorrow's direction? | Logistic regression, decision tree, random forest |
+| 💡 | **Learning Insights** | One 0–100 score per stock, ranked into thirds | Weighted multi-factor scorecard |
 
 **Highlights**
 
 - **Any stock:** compare 2–8 NSE companies, pick a ready-made basket (banks, IT, FMCG, Nifty heavyweights) or type any symbol.
-- **10-year bank fundamentals** (FY17–FY26) for 11 banks from Bloomberg, with peer comparison; a 4–5 year track record for every other company.
+- **Financial track record** (last 4–5 years from Yahoo Finance) and sector-peer comparison for every company.
 - **Plain language first:** analyst output appears only when *Show technical details* is switched on.
 - **Themes:** Hunch Classic, NMIMS Red, Forest Green, Deep Space — plus dark mode.
 - **Download any table** as CSV.
@@ -96,8 +96,7 @@ utils/
   algo_engine.py           ← indicators, strategies, backtester, out-of-sample test
   stock_ml_engine.py       ← next-day direction predictor
   ml_engine.py             ← German Credit 3-model pipeline (used by the notebook)
-data/                      ← price snapshot + Bloomberg fundamentals (FY17–FY26)
-data_collection/           ← Bloomberg workbooks + build_fundamentals.py (data cleaning)
+data/                      ← daily price snapshot (backup when Yahoo Finance is unavailable)
 ml/                        ← German Credit: Logistic Regression vs Decision Tree vs Random Forest
 class_work/                ← earlier class exercises (algo trading, portfolio optimisation)
 fetch_data.py              ← refresh the saved price snapshot
@@ -108,7 +107,6 @@ fetch_data.py              ← refresh the saved price snapshot
 ## 📊 Data sources
 
 - **Yahoo Finance** (via `yfinance`) — daily prices, company details, financial statements, news
-- **Bloomberg Terminal** — 10-year fundamentals for 11 banks (collected by NMIMS Bengaluru, Division B)
 - **Market factors** — Nifty 50, Nifty Bank, USD/INR, Brent crude, India VIX
 
 ## 📚 References

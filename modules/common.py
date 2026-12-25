@@ -1321,6 +1321,13 @@ def reveal_js():
             components.html(code, height=0)
 
 
+def learning_notice():
+    """SEBI-safe note for pages that show signals, predictions or scores."""
+    st.info(_t("**For learning only.** Hunch is a student project. It is not registered with SEBI as an investment "
+               "adviser or research analyst, and nothing on this page is a recommendation to buy or sell any stock."),
+            icon=":material/school:")
+
+
 def header(title: str, subtitle: str = "", page: str | None = None):
     st.title(_t(title))
     if subtitle:

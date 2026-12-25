@@ -9,7 +9,7 @@ import streamlit as st
 
 from utils.i18n import t as _t
 
-from modules.common import (explain, color, data_or_stop, download_csv, footer, header, name, rf_input,
+from modules.common import (learning_notice, explain, color, data_or_stop, download_csv, footer, header, name, rf_input,
                             show_technical, stocks, style, technical)
 from utils.data import bank_prices, simple_returns, slice_window
 from utils import algo_engine as ae
@@ -63,8 +63,9 @@ def scorecard(close, volume, tickers, rf):
 
 
 def render():
-    header("Investor Advice",
+    header("Learning Insights",
            "We combine everything the app has measured into one score per stock — and explain it in plain words.", page="advice")
+    learning_notice()
     close, volume = data_or_stop()
     S = stocks()
     rf = rf_input("adv_rf")
@@ -73,10 +74,10 @@ def render():
 
     def stance(rank):
         if rank < max(1, round(n / 3)):
-            return "🟢 Overweight / Accumulate"
+            return "🟢 Top third on this score"
         if rank >= n - max(1, round(n / 3)):
-            return "🔴 Underweight / Avoid for now"
-        return "🟡 Hold"
+            return "🔴 Bottom third on this score"
+        return "🟡 Middle third"
 
     # ---------- Score chart ----------
     st.subheader(_t("Overall score"))
@@ -91,7 +92,7 @@ def render():
 
     # ---------- Recommendation table ----------
     rec = pd.DataFrame({
-        "Our view": [stance(i) for i in range(n)],
+        "Where it ranks": [stance(i) for i in range(n)],
         "Why": [f"5-yr return {raw.loc[t, 'Return per year (5Y, %)']:+.1f}%/yr, risk {raw.loc[t, 'Volatility (5Y)']:.0f}%, "
                 f"worst fall {raw.loc[t, 'Max drawdown (5Y)']:.0f}%, 1-yr Sharpe {raw.loc[t, 'Sharpe (1Y, momentum)']:.2f}"
                 for t in raw.index]}, index=[name(t) for t in raw.index])
@@ -100,23 +101,23 @@ def render():
 
     top, bottom = raw.index[0], raw.index[-1]
     mix = ", ".join(f"{name(t)} {w:.0%}" for t, w in w_sharpe.items() if w > 0.005)
-    st.subheader(_t("What should an investor do?"))
+    st.subheader(_t("How different investors might read this"))
     c1, c2 = st.columns(2)
     c1.markdown(f"""<div class='ss-card'><h4>Long-term investor</h4>
-    Our strongest candidate on risk-adjusted performance is <b>{name(top)}</b>; <b>{name(bottom)}</b> ranks lowest
-    on this evidence. Instead of betting on one stock, consider the <b>best risk-reward mix</b> from the
-    Portfolio Builder: {mix}. Check how closely your stocks move together (Risk &amp; Returns) — if they are all
-    in one sector, add a stock from another sector to spread the risk.</div>""", unsafe_allow_html=True)
+    On past risk-adjusted performance, <b>{name(top)}</b> scores highest and <b>{name(bottom)}</b> lowest.
+    A common lesson is not to rely on one stock: the Portfolio Builder's <b>best risk-reward mix</b> of these
+    stocks was {mix}. Risk &amp; Returns shows how closely they move together — stocks from one sector tend to
+    fall together.</div>""", unsafe_allow_html=True)
     c2.markdown(f"""<div class='ss-card'><h4>Active trader</h4>
-    Use the <b>Trading Signals</b> page for today's signal on each stock, but trust only rules that also passed
-    the <b>out-of-sample test</b>. The ML Predictor shows that next-day direction is close to a coin toss, so size
-    positions carefully and always use a stop-loss. Watch the <b>Forecasts</b> page: rising predicted volatility
-    is a reason to trade smaller.</div>""", unsafe_allow_html=True)
+    The <b>Signal Lab</b> shows what each classic rule says today; rules that also passed the
+    <b>out-of-sample test</b> deserve more trust. The ML Experiment shows that next-day direction is close to a
+    coin toss, which is why traders keep positions small and use stop-losses. Rising predicted volatility on the
+    <b>Forecasts</b> page is a common reason to trade smaller.</div>""", unsafe_allow_html=True)
     st.write("")
     st.markdown(f"""<div class='ss-card'><h4>Keep an eye on the macro picture</h4>
     The <b>Macro Impact</b> page shows how each stock reacts to the Nifty 50, the rupee, crude oil and the India VIX
-    (fear index). A stock that moves more than 1% for each 1% market move is a high-beta, higher-risk holding — suitable
-    only if you can tolerate bigger swings.</div>""", unsafe_allow_html=True)
+    (fear index). A stock that moves more than 1% for each 1% market move is a high-beta stock: it swings more than
+    the market in both directions.</div>""", unsafe_allow_html=True)
 
     if show_technical():
         with technical("How the score is calculated"):

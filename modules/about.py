@@ -6,7 +6,7 @@ import streamlit as st
 from utils.i18n import t as _t
 
 from modules.common import (footer, header, PRIMARY)
-from utils.config import APP_NAME, COURSE, GITHUB_URL, GROUP_MEMBERS, GROUP_NAME, MENTOR, PERSONAL_EMAILS, SCHOOL
+from utils.config import APP_NAME, COURSE, GITHUB_URL, GROUP_MEMBERS, GROUP_NAME, MENTOR, SCHOOL
 
 
 # ============================================================
@@ -64,10 +64,6 @@ def render():
         return (f"<a href='mailto:{e}' style='font-size:.82rem;overflow-wrap:break-word'>"
                 f"{e.replace('@', '<wbr>@')}</a>")
 
-    def _personal(roll):
-        e = PERSONAL_EMAILS.get(roll)
-        return f"<br>{_mail(e)}" if e else ""
-
     st.subheader(_t("The team"))
     # one CSS grid (not st.columns) so every card is the same height and wraps nicely on phones
     cards = []
@@ -78,7 +74,7 @@ def render():
             f"<div class='ss-avatar' style='background:{PRIMARY}'>{initials}</div>"
             f"<div class='ss-member-name'>{nm}</div>"
             f"<div class='ss-member-meta'>{roll} · {SCHOOL}</div>"
-            f"<div class='ss-member-mail'>{_mail(email)}{_personal(roll)}</div>"
+            f"<div class='ss-member-mail'>{_mail(email)}</div>"
             f"<div class='ss-member-link'>{_linkedin_button(nm)}</div></div>")
     st.markdown(f"<div class='ss-team-grid'>{''.join(cards)}</div>", unsafe_allow_html=True)
     st.write("")
@@ -88,22 +84,30 @@ def render():
     st.markdown(
         _t("| Page | What it tells you | Methods |\n|---|---|---|\n"
         "| Home | Today's prices and recent performance | Returns, volatility |\n"
-        "| Company Profile | What the company does, key numbers, price history, news | Yahoo Finance data, Bloomberg fundamentals |\n"
+        "| Company Profile | What the company does, key numbers, price history, news | Yahoo Finance data |\n"
         "| Risk & Returns | How risky each stock is and how they move together | Sharpe, Sortino, VaR, drawdown, beta, rolling correlation |\n"
         "| Portfolio Builder | The best way to mix your stocks | Markowitz optimisation, efficient frontier, risk contribution, event study |\n"
         "| Forecasts | Where the price and volatility may go next | ARMA, ARIMA, ARCH, GARCH, GJR-GARCH |\n"
         "| Macro Impact | How stocks react to the market, rupee, oil and fear | ARDL bounds test, Koyck lag, Granger causality |\n"
-        "| Trading Signals | What classic trading rules say today | SMA crossover, MACD, RSI, volume; out-of-sample test |\n"
-        "| ML Predictor | Can machine learning call tomorrow's move? | Logistic regression, decision tree, random forest |\n"
-        "| Investor Advice | One score and a recommendation per stock | Weighted multi-factor scorecard |\n"
+        "| Signal Lab | What classic trading rules say today | SMA crossover, MACD, RSI, volume; out-of-sample test |\n"
+        "| ML Experiment | Can machine learning call tomorrow's move? | Logistic regression, decision tree, random forest |\n"
+        "| Learning Insights | One overall score per stock, ranked into thirds | Weighted multi-factor scorecard |\n"
         "| What If I Had Invested | What a lump sum or monthly SIP would be worth today | CAGR, XIRR |\n"
         "| Sector View | Your sector mix and each stock vs its sector index | Relative return, beta, correlation |\n"
         "| Rule Backtester | Test your own buy/sell rule on history | Moving averages, RSI, MACD, stops; lag-correct backtest |"))
 
     st.subheader(_t("Data sources"))
-    st.markdown(_t("- **Prices, company details and news:** Yahoo Finance (via `yfinance`), updated daily\n"
-                "- **10-year bank fundamentals:** Bloomberg Terminal (collected by the team)\n"
-                "- **Market factors:** Nifty 50, Nifty Bank, USD/INR, Brent crude, India VIX"))
+    st.markdown(_t("- **Prices, company details, financial statements and news:** Yahoo Finance (through the unofficial `yfinance` tool), "
+                "saved once a day. Hunch is free and non-commercial.\n"
+                "- **Market factors:** Nifty 50, Nifty Bank, USD/INR, Brent crude, India VIX\n"
+                "- **Numbers can be late or wrong.** Check an official source such as the NSE website before relying on any figure."))
+
+    st.subheader(_t("Your privacy"))
+    st.markdown(_t("- **No accounts.** Hunch never asks for your name or email, and it does not save what you type.\n"
+                "- **Your watchlist, language and theme** live in the page link, so only people you share the link with see them.\n"
+                "- **Chat** stays in your browser tab and is gone when you close it.\n"
+                "- **Microphone:** your speech is turned into text by Google's speech service. Don't say personal details.\n"
+                "- **Hosting:** the app runs on Streamlit Community Cloud, which keeps its own usage statistics."))
     if "<your-username>" not in GITHUB_URL:
         st.markdown(f"**Source code:** [{GITHUB_URL}]({GITHUB_URL})")
 

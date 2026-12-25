@@ -259,6 +259,7 @@ def _body():
         "failed": _t("Voice input isn't available right now. Please type your question."),
     }, _on_voice)
     st.caption(_t("A simple built-in helper: type or tap the mic to speak. It follows commands and explains terms. For education, not advice."))
+    st.caption(_t("Voice is turned into text by Google's speech service. Don't say personal details."))
     if st.session_state.pop("_chat_apply", False):
         st.rerun()                          # full rerun: apply the new watchlist / open the page
 

@@ -1,8 +1,7 @@
 """
 Company Profile — what the company does, key numbers, price history,
-10-year fundamentals (where collected) and the latest news.
+financial track record, sector peers and the latest news (all from Yahoo Finance).
 """
-import os
 from urllib.parse import quote_plus
 
 import numpy as np
@@ -19,7 +18,6 @@ from utils import company as co
 from utils import report as rpt
 from utils import sectors as sx
 
-FUND_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "fundamentals.csv")
 RANGES = {"1M": 21, "6M": 126, "1Y": 252, "3Y": 756, "5Y": 1260, "Max": None}
 
 
@@ -36,19 +34,6 @@ def get_wiki(company: str) -> dict:
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
 def get_mcap(ticker: str):
     return co.fetch_market_cap(ticker)
-
-
-def bloomberg_latest(ticker: str) -> dict:
-    """Latest-year Bloomberg figures for the 11 banks in our dataset (empty for other stocks)."""
-    if not os.path.exists(FUND_FILE):
-        return {}
-    f = pd.read_csv(FUND_FILE)
-    f = f[f["Ticker"] == ticker]
-    if f.empty:
-        return {}
-    row = f.sort_values("Fiscal Year").iloc[-1]
-    return {"year": row["Fiscal Year"], "pb": row.get("P/B (x)"), "roe": row.get("ROE (%)"),
-            "mcap_cr": row.get("Market Cap (₹ Cr)")}
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner="Loading financial statements…")
@@ -170,27 +155,19 @@ def render():
     _m(k[1], "52-week low", f"₹{yr.min():,.0f}")
     _m(k[2], "1-year return", f"{px.iloc[-1] / px.iloc[-min(len(px), 253)] - 1:+.1%}")
     _m(k[3], "Volatility (1Y)", f"{px.pct_change().tail(252).std() * np.sqrt(252):.1%}")
-    # Fallbacks when Yahoo's full company details are blocked: Yahoo's lighter market-cap feed, then Bloomberg (banks)
-    bb = bloomberg_latest(t)
-    bb_note = f"Bloomberg, {bb.get('year')}" if bb else ""
+    # Fallback when Yahoo's full company details are blocked: Yahoo's lighter market-cap feed
     mcap, mcap_src = info.get("marketCap"), "Yahoo Finance (live)"
     if not _num(mcap) and not offline:
         mcap = get_mcap(t)
-    if not _num(mcap) and _num(bb.get("mcap_cr")):
-        mcap, mcap_src = bb["mcap_cr"] * 1e7, bb_note
     _m(k[4], "Market cap", _fmt_cr(mcap), help=f"Source: {mcap_src}" if _num(mcap) else None)
     pe = info.get("trailingPE")
     _m(k[5], "P/E ratio", f"{pe:.1f}" if _num(pe) else NA)
     k2 = st.columns(6)
     pb, pb_src = info.get("priceToBook"), "Yahoo Finance (live)"
-    if not _num(pb) and _num(bb.get("pb")):
-        pb, pb_src = bb["pb"], bb_note
     _m(k2[0], "Price / Book", f"{pb:.2f}" if _num(pb) else NA, help=f"Source: {pb_src}" if _num(pb) else None)
     dy = info.get("trailingAnnualDividendYield")
     _m(k2[1], "Dividend yield", f"{dy:.2%}" if _num(dy) else NA)
     roe, roe_src = info.get("returnOnEquity"), "Yahoo Finance (live)"
-    if not _num(roe) and _num(bb.get("roe")):
-        roe, roe_src = bb["roe"] / 100, bb_note
     _m(k2[2], "Return on equity", f"{roe:.1%}" if _num(roe) else NA, help=f"Source: {roe_src}" if _num(roe) else None)
     eps = info.get("trailingEps")
     _m(k2[3], "EPS (TTM)", f"₹{eps:.2f}" if _num(eps) else NA)
@@ -198,11 +175,8 @@ def render():
     _m(k2[4], "Book value", f"₹{bv:,.1f}" if _num(bv) else NA)
     _m(k2[5], "Beta (5Y)", f"{info['beta']:.2f}" if _num(info.get("beta")) else NA)
     if not info:
-        used = [x for x, src in [("market cap", mcap_src if _num(mcap) else ""), ("P/B", pb_src if _num(pb) else ""),
-                                 ("ROE", roe_src if _num(roe) else "")] if src.startswith("Bloomberg")]
         st.caption("Yahoo Finance didn't share full valuation details for this stock right now."
-                   + (f" {', '.join(used)[:1].upper() + ', '.join(used)[1:]} shown from our {bb_note} data." if used else "")
-                   + " N/A = not available. Hover over the ? next to a number to see its source.")
+                   " N/A = not available. Hover over the ? next to a number to see its source.")
 
     div_tiles = None                       # filled by the dividends section, used by the PDF report
     take_text, about_text = "", ""
@@ -253,7 +227,7 @@ def render():
         take_text = (f"Over the past year {name(t)} has shown {mood} price performance ({r1:+.1%}) with {risk} "
                      f"volatility ({v1:.0%} a year).")
         st.info(f"Over the past year {name(t)} has shown **{mood}** price performance ({r1:+.1%}) with "
-                f"**{risk}** volatility ({v1:.0%} a year). See *Risk & Returns* and *Investor Advice* for the full picture.")
+                f"**{risk}** volatility ({v1:.0%} a year). See *Risk & Returns* and *Learning Insights* for the full picture.")
 
     # ---------- Price chart ----------
     st.subheader(_t("Price history"))
@@ -273,9 +247,7 @@ def render():
     st.plotly_chart(style(fig, 480, "₹"), width="stretch")
     explain("company_price")
 
-    # ---------- Financial track record ----------
-    fund = pd.read_csv(FUND_FILE) if os.path.exists(FUND_FILE) else pd.DataFrame()
-    f = fund[fund["Ticker"] == t] if "Ticker" in fund else pd.DataFrame()
+    # ---------- Financial track record (Yahoo Finance, same for every company) ----------
     fund_terms = ("- **ROA / ROE** – profit earned on assets / on shareholders' money (higher is better)\n"
                "- **Net margin** – profit kept from every ₹100 of revenue\n"
                "- **NIM** – a bank's margin between interest earned and interest paid\n"
@@ -283,62 +255,30 @@ def render():
                "- **CRAR** – capital cushion against losses (RBI minimum 9% plus buffers)\n"
                "- **Cost-to-Income** – operating cost per ₹ of income (lower is better)\n"
                "- **Debt / Equity** – borrowing relative to shareholders' money (lower = less leverage)")
-    if not f.empty:
-        st.subheader(_t("10-year financial track record (Bloomberg, FY17–FY26)"))
-        metrics = ["ROA (%)", "ROE (%)", "NIM (%)", "GNPA (%)", "NNPA (%)", "CRAR (%)", "Cost-to-Income (%)",
-                   "Net Profit (₹ Cr)", "Total Assets (₹ Cr)", "Total Deposits (₹ Cr)", "P/B (x)"]
-        metrics = [m for m in metrics if m in f and f[m].notna().any()]
-        m = st.radio(_t("Metric"), metrics, horizontal=True, key="co_fund_metric")
-        c1, c2 = st.columns([3, 2])
-        fig = go.Figure(go.Bar(x=f["Fiscal Year"], y=f[m], marker_color=color(t),
-                               text=f[m].round(2), textposition="outside"))
+    tr = None if offline else get_track_record(t)
+    if tr is not None:
+        st.subheader(f"Financial track record (last {len(tr)} years, Yahoo Finance)")
+        m = st.radio(_t("Metric"), list(tr.columns), horizontal=True, key="co_tr_metric")
+        fig = go.Figure(go.Bar(x=tr.index, y=tr[m], marker_color=color(t),
+                               text=tr[m].round(2), textposition="outside"))
         fig.update_layout(title=f"{name(t)} — {m}", hovermode="closest")
-        c1.plotly_chart(style(fig, 380, m), width="stretch")
-        latest_fy = f.dropna(subset=[m])["Fiscal Year"].max()
-        peers = fund[fund["Fiscal Year"] == latest_fy][["Ticker", "Bank", m]].dropna().sort_values(m)
-        if len(peers) > 1:
-            fig = go.Figure(go.Bar(x=peers[m], y=peers["Bank"], orientation="h",
-                                   marker_color=[color(t) if x == t else ("#3A4B63" if is_dark() else "#C9D6E8") for x in peers["Ticker"]],
-                                   text=peers[m].round(2), textposition="outside"))
-            lo, hi = min(0, peers[m].min()), peers[m].max()
-            fig.update_xaxes(range=[lo * 1.25, hi * 1.25 if hi > 0 else 1])
-            fig.update_layout(title=f"Peer comparison — {m}, {latest_fy}", hovermode="closest")
-            c2.plotly_chart(style(fig, 380), width="stretch")
-            explain("company_fund")
-        st.caption(_t("Source: Bloomberg Terminal"))
+        st.plotly_chart(style(fig, 380, m), width="stretch")
+        explain("company_fund")
+        st.caption(_t("Calculated from annual income statements and balance sheets on Yahoo Finance, which "
+                   "publishes about the last 4–5 years."))
         with st.expander(_t("What do these mean?")):
             st.markdown(fund_terms)
         if show_technical():
-            st.dataframe(f.set_index("Fiscal Year").drop(columns=["Ticker", "Bank"]), width="stretch")
-        download_csv(f.set_index("Fiscal Year"), f"fundamentals_{name(t).replace(' ', '_')}.csv")
+            st.dataframe(tr.round(2), width="stretch")
+        download_csv(tr, f"track_record_{name(t).replace(' ', '_')}.csv")
     else:
-        tr = None if offline else get_track_record(t)
-        if tr is not None:
-            st.subheader(f"Financial track record (last {len(tr)} years, Yahoo Finance)")
-            m = st.radio(_t("Metric"), list(tr.columns), horizontal=True, key="co_tr_metric")
-            fig = go.Figure(go.Bar(x=tr.index, y=tr[m], marker_color=color(t),
-                                   text=tr[m].round(2), textposition="outside"))
-            fig.update_layout(title=f"{name(t)} — {m}", hovermode="closest")
-            st.plotly_chart(style(fig, 380, m), width="stretch")
-            explain("company_fund")
-            st.caption(_t("Calculated from annual income statements and balance sheets on Yahoo Finance, which "
-                       "publishes about the last 4–5 years. Ten-year histories are available for the 11 banks "
-                       "with Bloomberg data."))
-            with st.expander(_t("What do these mean?")):
-                st.markdown(fund_terms)
-            if show_technical():
-                st.dataframe(tr.round(2), width="stretch")
-            download_csv(tr, f"track_record_{name(t).replace(' ', '_')}.csv")
-        else:
-            st.subheader(_t("Financial track record"))
-            st.info("Annual financial statements for this company aren't available right now (Yahoo Finance did "
-                    "not return them, or Offline mode is on). Ten-year Bloomberg histories are available for 11 banks: "
-                    + ", ".join(sorted(fund["Bank"].unique())) + "." if not fund.empty else
-                    "Annual financial statements aren't available right now.")
+        st.subheader(_t("Financial track record"))
+        st.info(_t("Annual financial statements for this company aren't available right now (Yahoo Finance did "
+                   "not return them, or Offline mode is on)."))
 
-    # ---------- Sector peers (stocks without Bloomberg history: banks already have the peer chart above) ----------
+    # ---------- Sector peers ----------
     peers = [p for p in sx.peers_of(t) if p != t]
-    if f.empty and peers:
+    if peers:
         st.subheader(f"How {name(t)} compares with its sector peers")
         if offline:
             empty_state("Peer comparison needs live data", "Switch off Offline mode in Settings to compare valuations "

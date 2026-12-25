@@ -195,8 +195,8 @@ def company_report(company: str, ticker: str, tags: list[str], price: float, cha
     pdf.ln(2)
     pdf.set_font("DejaVu", "", 7.5)
     pdf.set_text_color(*MUTED)
-    pdf.multi_cell(0, 4, "Prices: Yahoo Finance (adjusted for dividends and splits). Bank fundamentals: Bloomberg "
-                         "Terminal. Figures are for education and research only and are not investment advice.")
+    pdf.multi_cell(0, 4, "Prices and company figures: Yahoo Finance (prices adjusted for dividends and splits). "
+                         "Figures are for education and research only and are not investment advice.")
     return bytes(pdf.output())
 
 
