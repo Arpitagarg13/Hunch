@@ -21,20 +21,30 @@ from urllib.parse import quote
 # ============================================================
 # ########## MAKE CHANGES HERE: COLOURS ##########
 # ============================================================
-# Colour themes users can pick in the sidebar. Each has a light version; dark mode
-# (from the device setting or the ⋮ menu) keeps the accent and switches to dark surfaces.
+# Colour themes users can pick in the sidebar. Each has its own light and dark look: dark mode (device setting
+# or the ⋮ menu) uses the "dark" colours below.
 THEMES = {
-    "Hunch Classic": dict(primary="#1F4E8C", primary2="#2F6DB5", primary_dark="#7FB2F0", hero1="#163A6B",
-                          bg="#FAF6EE", card="#FFFDF8", side="#F3ECDD", border="#ECE3D0", chip="#E3ECF8"),
-    "NMIMS Red": dict(primary="#A4161A", primary2="#D62828", primary_dark="#F28B82", hero1="#6B0F12",
-                      bg="#FFFBF7", card="#FFFFFF", side="#F7ECE6", border="#EEDFD6", chip="#F8E1E1"),
-    "Forest Green": dict(primary="#1E5631", primary2="#2E8B57", primary_dark="#7CCB98", hero1="#123B22",
-                         bg="#F7FAF5", card="#FFFFFF", side="#EAF1E6", border="#DCE6D6", chip="#E1F0E4"),
-    # Deep Space: near-black navy, frosted glass, mint accent. Best in dark mode; a light version keeps the mint and navy.
-    "Deep Space": dict(primary="#0A5C40", primary2="#13A86B", primary_dark="#5DF0A8", hero1="#04060F",
-                       bg="#F4F7FF", card="#FFFFFF", side="#EAF0FB", border="#DCE3F2", chip="#DDF5EA",
-                       dark=dict(bg="#04060F", card="#0C1226", side="#060A18", border="#1C2742", chip="#0F2A22",
-                                 text="#F3F6FF", muted="#9AA6C4", ink="#F3F6FF", grid="rgba(150,175,230,0.10)")),
+    # cream paper and blue ink; dark: midnight blue
+    "Hunch Classic": dict(primary="#1F4E8C", primary2="#2F6DB5", primary_dark="#8CB8F2", hero1="#163A6B",
+                          bg="#FAF6EE", card="#FFFDF8", side="#F3ECDD", border="#ECE3D0", chip="#E3ECF8",
+                          dark=dict(primary2="#4F8FE0", bg="#0D1422", card="#152036", side="#0A101C", border="#24324D",
+                                    chip="#1A2C4A", text="#EAF0F8", muted="#A4B1C6")),
+    # warm white and NMIMS red; dark: deep wine-charcoal with coral red
+    "NMIMS Red": dict(primary="#A4161A", primary2="#D62828", primary_dark="#FF8E86", hero1="#6B0F12",
+                      bg="#FFFBF7", card="#FFFFFF", side="#F7ECE6", border="#EEDFD6", chip="#F8E1E1",
+                      dark=dict(primary2="#EF4444", bg="#150C0E", card="#221418", side="#100809", border="#3D2329",
+                                chip="#3A1A20", text="#F8EDEE", muted="#C9AEB2")),
+    # pale sage and forest green; dark: deep forest with fresh green
+    "Forest Green": dict(primary="#1E5631", primary2="#2E8B57", primary_dark="#86DDA6", hero1="#123B22",
+                         bg="#F7FAF5", card="#FFFFFF", side="#EAF1E6", border="#DCE6D6", chip="#E1F0E4",
+                         dark=dict(primary2="#3FAE6E", bg="#0B130F", card="#132019", side="#08100B", border="#23382B",
+                                   chip="#163322", text="#ECF5EF", muted="#A6BCAD")),
+    # Deep Space: daylight sky with navy and mint; dark: night sky, stars, glass and mint
+    "Deep Space": dict(primary="#0B3D5C", primary2="#0E9F6E", primary_dark="#5DF0A8", hero1="#04060F",
+                       bg="#F3F7FB", card="#FFFFFF", side="#E9F1F7", border="#D6E2EC", chip="#D9F4E8",
+                       dark=dict(primary2="#13A86B", bg="#04060F", card="#0C1226", side="#060A18", border="#1C2742",
+                                 chip="#0F2A22", text="#F3F6FF", muted="#9AA6C4", ink="#F3F6FF",
+                                 grid="rgba(150,175,230,0.10)")),
 }
 DARK = dict(bg="#0E1621", card="#162130", side="#111B27", border="#26354A", text="#E6EAF0", muted="#A3AFBF",
             ink="#E6EAF0", grid="rgba(255,255,255,0.10)")
@@ -972,6 +982,41 @@ _SPACE_CSS = """
   }
 """
 
+# Deep Space in light mode: a daylight sky, navy-to-green headings and bright white cards.
+_SPACE_LIGHT_CSS = """
+  .stApp { background-image:
+        radial-gradient(1100px 520px at 50% -14%, rgba(58,108,255,.13), transparent 62%),
+        radial-gradient(800px 420px at 105% 105%, rgba(14,159,110,.10), transparent 60%),
+        radial-gradient(700px 380px at -8% 40%, rgba(93,240,168,.08), transparent 60%) !important; }
+  h1, h2 { background: linear-gradient(180deg, #0B3D5C 35%, #0E9F6E); -webkit-background-clip: text; background-clip: text;
+           color: transparent !important; }
+  .ss-wordmark { background: linear-gradient(180deg, #0B3D5C 0%, #0B3D5C 40%, #0E9F6E 100%); -webkit-background-clip: text; background-clip: text; }
+  [data-testid="stMetricValue"] div { background: linear-gradient(180deg, #0B3D5C, #0E9F6E); -webkit-background-clip: text;
+      background-clip: text; color: transparent; }
+  .ss-card, [data-testid="stMetric"], div[class*="st-key-guide_"], div[class*="st-key-snap_"] {
+      box-shadow: 0 1px 2px rgba(11,61,92,.05), 0 14px 34px -18px rgba(11,61,92,.28) !important; }
+  .ss-planet { box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 0 40px 6px rgba(58,108,255,.30), 0 0 100px 16px rgba(93,240,168,.16),
+                           inset -40px -30px 90px rgba(0,0,0,.45), inset 12px 10px 40px rgba(193,250,255,.5) !important; }
+"""
+
+# Dark mode, every theme: Streamlit's own boxes (inputs, dropdowns, dialogs, menus) take the theme's colours
+# instead of one shared navy.
+_DARK_WIDGETS_CSS = """
+  [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="textarea"],
+  [data-baseweb="textarea"] > div, [data-testid="stNumberInputContainer"], [data-testid="stChatInput"] > div,
+  [data-testid="stChatInput"] textarea {
+      background-color: color-mix(in srgb, var(--ss-card) 80%, #000) !important; border-color: var(--ss-border) !important; }
+  div[role="dialog"], [data-testid="stPopoverBody"], [data-baseweb="popover"] ul, [data-baseweb="menu"] {
+      background-color: var(--ss-card) !important; }
+  [data-testid="stBaseButton-secondary"] { background-color: color-mix(in srgb, var(--ss-card) 80%, transparent) !important;
+      border-color: var(--ss-border) !important; }
+  [data-testid="stExpander"] details summary:hover, [data-testid="stPageLink"] a:hover { background: var(--ss-chip) !important; }
+  hr { border-color: var(--ss-border) !important; }
+  /* the selected pill uses the bright dark-mode accent, so its label needs dark text to stay readable */
+  [data-testid="stRadioGroup"][aria-orientation="horizontal"] [data-testid="stRadioOption"]:has(input:checked) p { color: #0A0F18 !important; }
+  .st-key-chatfab button p, .st-key-chatfab button [data-testid="stIconMaterial"] { color: #0A0F18 !important; }
+"""
+
 # Extra layer for Deep Space in dark mode: starfield, glass cards, white-to-mint headings.
 _SPACE_DARK_CSS = """
   .stApp { background-color: #04060F;
@@ -1171,6 +1216,8 @@ def inject_css():
       [data-testid="stAppViewContainer"] {{ z-index: 1; background: transparent; }}
       {_SPACE_CSS if is_space() else ""}
       {_SPACE_DARK_CSS if is_space() and is_dark() else ""}
+      {_SPACE_LIGHT_CSS if is_space() and not is_dark() else ""}
+      {_DARK_WIDGETS_CSS if is_dark() else ""}
       {_BG_ON_CSS if st.session_state.get("anim_bg", True) else ""}
       [data-testid="stSidebar"] {{ background: color-mix(in srgb, var(--ss-side) 80%, transparent) !important;
                                    border-right: 1px solid color-mix(in srgb, var(--ss-border) 70%, transparent); }}
