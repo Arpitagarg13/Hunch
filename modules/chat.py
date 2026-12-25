@@ -1,4 +1,7 @@
 """Floating "Ask Hunch" button + chat dialog for the rule-based assistant (utils/chatbot.py)."""
+import re
+import time
+
 import pandas as pd
 import streamlit as st
 
@@ -162,7 +165,7 @@ def _handle(message: str, shown: str | None = None):
     else:
         text = reply.text
     log.append({"role": "user", "text": shown or message})
-    log.append({"role": "assistant", "text": text, "chips": reply.chips})
+    log.append({"role": "assistant", "text": text, "chips": reply.chips, "fresh": True})
     acted = False
     if reply.stocks:
         st.session_state["stock_multiselect"] = list(reply.stocks)
@@ -215,15 +218,31 @@ def _on_chip(cmd: str):
     _handle(cmd, shown=_t(cmd))
 
 
+def _typing(text: str):
+    """Yield the reply a few words at a time, like a person typing; never longer than about a second."""
+    parts = re.split(r"(\s+)", text)
+    pause = min(0.03, 0.9 / max(1, len(parts)))
+    for j in range(0, len(parts), 2):
+        yield "".join(parts[j:j + 2])
+        time.sleep(pause)
+
+
 def _body():
     log = st.session_state.setdefault("chat_log", [])
     if not log:
         w = chatbot.welcome()
         log.append({"role": "assistant", "text": w.text, "chips": w.chips})
-    box = st.container(height=380, border=False, key="chat_log_box")
-    for m in log:
-        with box.chat_message(m["role"], avatar=":material/person:" if m["role"] == "user" else ":material/trending_up:"):
-            st.markdown(m["text"])
+    # conversation layout: you on the right in a bubble, Hunch on the left; styles in common._BASE_CSS (st-key-msg_*)
+    box = st.container(height=380, border=False, key="chat_log_box", autoscroll=True)
+    acting = st.session_state.get("_chat_apply", False)
+    for i, m in enumerate(log):
+        mine = m["role"] == "user"
+        with box.container(key=f"msg_{'u' if mine else 'a'}_{i}"):
+            with st.chat_message(m["role"], avatar=":material/person:" if mine else ":material/trending_up:"):
+                if m.pop("fresh", False) and not acting:
+                    st.write_stream(_typing(m["text"]))      # newest reply appears word by word
+                else:
+                    st.markdown(m["text"])
     chips = log[-1].get("chips") if log[-1]["role"] == "assistant" else None
     if chips:
         with st.container(horizontal=True, gap="small", key="chat_chips"):

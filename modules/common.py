@@ -488,14 +488,14 @@ def data_or_stop():
         st.stop()
     holder.empty()
     if missing:
-        st.warning(_tf("No price data found for: {names}. Check the symbol, or switch off Offline mode to fetch it live.",
-                       names=", ".join(name(t) for t in missing)))
         keep = [t for t in sel if t not in missing]
-        if len(keep) < 2:                               # e.g. the saved backup predates the new default stocks
-            backup = [t for t in PROJECT_BANKS if t in close and not close[t].dropna().empty]
-            if len(backup) >= 2:
-                st.info(_t("Showing the Group 10 project banks from the saved data instead."))
-                keep = backup
+        backup = [t for t in PROJECT_BANKS if t in close and not close[t].dropna().empty]
+        if len(keep) < 2 and len(backup) >= 2:          # e.g. the saved backup predates the new default stocks
+            st.info(_t("Showing the Group 10 project banks from the saved data instead."))
+            keep = backup
+        else:
+            st.warning(_tf("No price data found for: {names}. Check the symbol, or switch off Offline mode to fetch it live.",
+                           names=", ".join(name(t) for t in missing)))
         if len(keep) < 2:
             st.error(_t("At least two stocks with price data are needed. Add another stock or reset to the default stocks."))
             st.stop()
@@ -677,6 +677,23 @@ _BASE_CSS = """
   [data-testid="stPopover"] button { border-radius: 999px; }
 
   /* ---------- "Ask Hunch" floating button + chat ---------- */
+  /* Ask Hunch conversation: you on the right in a coloured bubble, Hunch on the left in a light one */
+  [class*="st-key-msg_"] [data-testid="stChatMessage"] { background: transparent !important; padding: 0 !important; gap: .55rem; align-items: flex-end; }
+  [class*="st-key-msg_"] [data-testid="stChatMessageContent"] { flex: 0 1 auto; min-width: 0; padding: 9px 14px; line-height: 1.5; }
+  [class*="st-key-msg_u_"] [data-testid="stChatMessage"] { justify-content: flex-end; }
+  [class*="st-key-msg_u_"], [class*="st-key-msg_u_"] [data-testid="stLayoutWrapper"] { align-items: stretch; width: 100%; }
+  [class*="st-key-msg_u_"] [data-testid^="stChatMessageAvatar"] { display: none; }
+  [class*="st-key-msg_u_"] [data-testid="stChatMessageContent"] { max-width: 80%; margin-left: auto !important; margin-right: 0 !important;
+      background: var(--ss-primary2); border-radius: 18px 18px 4px 18px; box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--ss-primary2) 60%, transparent); }
+  [class*="st-key-msg_u_"] [data-testid="stChatMessageContent"] * { color: #fff !important; }
+  [class*="st-key-msg_a_"] [data-testid="stChatMessage"] { justify-content: flex-start; }
+  [class*="st-key-msg_a_"] [data-testid="stChatMessageContent"] { max-width: 86%; margin-left: 0 !important; margin-right: auto !important;
+      background: var(--ss-card); border: 1px solid var(--ss-border); border-radius: 18px 18px 18px 4px; }
+  [class*="st-key-msg_a_"] [data-testid^="stChatMessageAvatar"] { background: var(--ss-primary2) !important; color: #fff !important;
+      border-radius: 50% !important; flex: none; }
+  .st-key-chat_log_box > div > [class*="st-key-msg_"]:last-child { animation: ss-msg-in .28s cubic-bezier(.22,.7,.2,1) both; }
+  @keyframes ss-msg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .st-key-chat_log_box [class*="st-key-msg_"] { animation: none !important; } }
   .st-key-chatfab { position: fixed; right: 26px; bottom: 92px; z-index: 100; width: auto !important; }
   .st-key-chatfab button { border-radius: 999px !important; padding: 10px 18px !important; min-height: 0 !important;
       background: linear-gradient(135deg, var(--ss-primary), var(--ss-primary2)) !important; border: none !important;
