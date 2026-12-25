@@ -11,7 +11,7 @@ from utils.i18n import lang as _lang, t as _t, tf as _tf
 import streamlit.components.v1 as components
 
 from modules.common import (explain, index_levels, key_terms, market_clock, T, color, data_or_stop, download_csv, footer, go_company, go_index, is_mobile, name, PRIMARY,
-                            stocks, style)
+                            stocks, style, is_space)
 from utils import report as rpt
 from utils.config import APP_NAME, APP_TAGLINE, GROUP_MEMBERS
 
@@ -107,12 +107,21 @@ def _tape(close: pd.DataFrame, S: dict) -> str:
             f"</div></div>")
 
 
+# Deep Space theme only: a glowing planet with gold pings rising behind the title (styles in common._SPACE_CSS)
+_PLANET = ('<div class="ss-planet" aria-hidden="true">'
+           + "".join(f'<i class="ss-ping" style="left:{x}%;top:{y}%;animation-delay:{d}s"></i>'
+                     for x, y, d in [(30, 9, 0), (44, 4, .8), (62, 6, 1.6), (72, 13, .4), (37, 15, 1.2), (54, 11, 2.0)])
+           + '</div><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ss-mint" x1="0" x2="0" y1="0" y2="1">'
+             '<stop offset="0" stop-color="#5DF0A8"/><stop offset="1" stop-color="#2FD38A"/></linearGradient></defs></svg>')
+
+
 def hero(close: pd.DataFrame | None = None, S: dict | None = None):
     names = " · ".join(nm for _, nm, _ in GROUP_MEMBERS)
     tape = _tape(close, S) if close is not None else ""
     st.markdown(f"""
     <div class="ss-hero2">
       <div class="ss-hero-bg" aria-hidden="true"></div><div class="ss-hero-glow" aria-hidden="true"></div>
+      {_PLANET if is_space() else ""}
       <div class="ss-brand">
         <svg class="ss-logo" viewBox="4 4 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{APP_NAME} logo">
           <rect x="4" y="4" width="48" height="48" rx="13" fill="var(--ss-primary2)"/>

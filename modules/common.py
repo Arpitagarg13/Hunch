@@ -32,6 +32,11 @@ THEMES = {
                       bg="#FFFBF7", card="#FFFFFF", side="#F7ECE6", border="#EEDFD6", chip="#F8E1E1"),
     "Forest Green": dict(primary="#1E5631", primary2="#2E8B57", primary_dark="#7CCB98", hero1="#123B22",
                          bg="#F7FAF5", card="#FFFFFF", side="#EAF1E6", border="#DCE6D6", chip="#E1F0E4"),
+    # Deep Space: near-black navy, frosted glass, mint accent. Best in dark mode; a light version keeps the mint and navy.
+    "Deep Space": dict(primary="#0A5C40", primary2="#13A86B", primary_dark="#5DF0A8", hero1="#04060F",
+                       bg="#F4F7FF", card="#FFFFFF", side="#EAF0FB", border="#DCE3F2", chip="#DDF5EA",
+                       dark=dict(bg="#04060F", card="#0C1226", side="#060A18", border="#1C2742", chip="#0F2A22",
+                                 text="#F3F6FF", muted="#9AA6C4", ink="#F3F6FF", grid="rgba(150,175,230,0.10)")),
 }
 DARK = dict(bg="#0E1621", card="#162130", side="#111B27", border="#26354A", text="#E6EAF0", muted="#A3AFBF",
             ink="#E6EAF0", grid="rgba(255,255,255,0.10)")
@@ -65,13 +70,19 @@ def is_mobile() -> bool:
 def T() -> dict:
     """Resolved colours of the active theme (for Plotly and anything that can't use CSS variables)."""
     base = dict(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"]))
+    own_dark = base.pop("dark", {})
     if is_dark():
         base.update(DARK)
         base["primary"] = base["primary_dark"]
         base["chip"] = "#1F3550"
+        base.update(own_dark)
     else:
         base.update(LIGHT)
     return base
+
+
+def is_space() -> bool:
+    return st.session_state.get("ui_theme") == "Deep Space"
 
 
 def _hue_shift(target_hex: str, base_hex: str = "#2F6DB5") -> float:
@@ -295,6 +306,8 @@ def settings_menu(themes: dict):
         st.selectbox(_t("Theme"), list(themes), key="ui_theme",
                      help=_t("Colour style of the app. Dark mode follows your device setting, or switch it "
                              "from the ⋮ menu (top right) → Settings."))
+        st.toggle(_t("Animated background"), key="anim_bg", value=st.session_state.get("anim_bg", True),
+                  help=_t("Moving price lines and candles behind the pages. Turn off for a plain background."))
         st.toggle(_t("Explain charts"), key="explain_charts",
                   help=_t("Show a short plain-language note under each chart: what it shows and how to read it."))
         st.toggle(_t("Show technical details"), key="show_technical",
@@ -814,6 +827,246 @@ _BASE_CSS = """
 """
 
 
+# ---------- Deep Space theme (only loaded when it is picked) ----------
+# Inspired by premium dark SaaS pages: bold Inter headings, frosted-glass cards, mint pill buttons,
+# and a glowing planet with gold "radar pings" behind the Home hero. Pure CSS: no 3D library, no extra downloads.
+_SPACE_CSS = """
+  :root { --ss-head: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Mangal', 'Tunga', sans-serif;
+          --sp-mint: #5DF0A8; --sp-mint2: #2FD38A; --sp-ink: #032018; --sp-gold: #FFD27A; --sp-glow: #3A6CFF; }
+  h1, h2, h3 { font-weight: 800 !important; letter-spacing: -.03em !important; }
+  /* buttons: mint gradient pill for the main action, frosted outline for the rest */
+  [data-testid="stBaseButton-primary"] { border-radius: 999px !important; border: 0 !important; color: var(--sp-ink) !important;
+      background: linear-gradient(180deg, var(--sp-mint), var(--sp-mint2)) !important; font-weight: 600 !important;
+      box-shadow: 0 10px 30px -10px rgba(93,240,168,.6), inset 0 1px 0 rgba(255,255,255,.4) !important;
+      transition: transform .18s ease, box-shadow .25s ease !important; }
+  [data-testid="stBaseButton-primary"] p { color: var(--sp-ink) !important; }
+  [data-testid="stBaseButton-secondary"] { border-radius: 999px !important; transition: transform .18s ease, background .2s ease !important; }
+  @media (hover: hover) {
+    [data-testid="stBaseButton-primary"]:hover { transform: translateY(-2px); box-shadow: 0 16px 38px -10px rgba(93,240,168,.75) !important; }
+    [data-testid="stBaseButton-secondary"]:hover { transform: translateY(-2px); }
+  }
+  /* cards: soft mint glint in the top-left corner on hover */
+  .ss-card, [data-testid="stMetric"], div[class*="st-key-guide_"] { position: relative; }
+  .ss-card::before, [data-testid="stMetric"]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: radial-gradient(120% 120% at 0% 0%, rgba(93,240,168,.10), transparent 45%); opacity: 0; transition: opacity .3s ease; }
+  @media (hover: hover) { .ss-card:hover::before, [data-testid="stMetric"]:hover::before { opacity: 1; } }
+  [data-testid="stMetricValue"] { font-weight: 800; }
+
+  /* Home hero: big bold wordmark with a mint gradient, a planet rising from below */
+  .ss-hero2 { padding-bottom: 190px; overflow: hidden;
+      -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 72%, transparent); }
+  .ss-hero-bg { background-image: radial-gradient(circle, color-mix(in srgb, var(--ss-primary2) 30%, transparent) 1px, transparent 1.6px); }
+  .ss-hero-glow { display: none; }
+  .ss-wordmark { font-family: 'Inter', sans-serif; font-weight: 900; letter-spacing: -.05em;
+      background: linear-gradient(180deg, var(--ss-primary) 0%, var(--ss-primary) 40%, var(--sp-mint2) 100%);
+      -webkit-background-clip: text; background-clip: text; animation: none; }
+  .ss-logo rect { fill: url(#ss-mint); }
+  .ss-logo polyline { stroke: var(--sp-ink); }
+  .ss-team { text-transform: uppercase; letter-spacing: .16em; font-size: .74rem; font-weight: 600; }
+  .ss-tagline { font-weight: 500; }
+  .ss-planet { position: absolute; z-index: -1; left: 50%; bottom: -560px; width: 760px; height: 760px; translate: -50% 0;
+      border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle at 34% 26%, #9fd6ff 0%, #3a7bd5 22%, #163d7a 48%, #0a1d40 72%, #050b1c 100%);
+      box-shadow: 0 0 0 2px rgba(193,250,255,.35), 0 0 46px 6px rgba(58,108,255,.55), 0 0 110px 18px rgba(58,108,255,.22),
+                  inset -40px -30px 90px rgba(0,0,0,.65), inset 12px 10px 40px rgba(193,250,255,.35);
+      animation: sp-rise 1.9s cubic-bezier(.22,.7,.2,1) both; }
+  /* drifting "land and cloud" bands, clipped to the globe */
+  .ss-planet { overflow: hidden; }
+  .ss-planet::before { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: .5; will-change: transform;
+      background:
+        radial-gradient(28% 16% at 22% 40%, rgba(120,200,150,.55), transparent 70%),
+        radial-gradient(22% 12% at 60% 30%, rgba(140,210,160,.45), transparent 70%),
+        radial-gradient(30% 10% at 75% 55%, rgba(255,255,255,.35), transparent 70%),
+        radial-gradient(40% 9% at 35% 62%, rgba(255,255,255,.28), transparent 70%),
+        radial-gradient(18% 14% at 48% 48%, rgba(120,190,140,.45), transparent 70%);
+      animation: sp-turn 90s linear infinite; }
+  .ss-planet::after { content: ""; position: absolute; inset: -2px; border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, transparent 66%, rgba(193,250,255,.45) 70%, transparent 72%); }
+  .ss-ping { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--sp-gold);
+      box-shadow: 0 0 10px 2px rgba(255,210,122,.8); }
+  .ss-ping::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1.5px solid var(--sp-gold);
+      animation: sp-ping 2.4s ease-out infinite; animation-delay: inherit; }
+  @keyframes sp-ping { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  @keyframes sp-rise { from { transform: translateY(220px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes sp-turn { to { transform: rotate(-360deg); } }
+  .ss-hero2 .ss-brand, .ss-hero2 .ss-tagline, .ss-hero2 .ss-team { animation: sp-up .7s cubic-bezier(.22,.7,.2,1) both; }
+  .ss-hero2 .ss-tagline { animation-delay: .18s; } .ss-hero2 .ss-team { animation-delay: .3s; } .ss-hero2 .ss-tape { animation: sp-up .7s .42s cubic-bezier(.22,.7,.2,1) both; }
+  @keyframes sp-up { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  .ss-tape { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  @media (max-width: 768px) { .ss-hero2 { padding-bottom: 130px; } .ss-planet { width: 480px; height: 480px; bottom: -370px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ss-planet, .ss-planet::before, .ss-ping::after, .ss-hero2 .ss-brand, .ss-hero2 .ss-tagline, .ss-hero2 .ss-team, .ss-hero2 .ss-tape { animation: none !important; }
+  }
+"""
+
+# Extra layer for Deep Space in dark mode: starfield, glass cards, white-to-mint headings.
+_SPACE_DARK_CSS = """
+  .stApp { background-color: #04060F;
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, rgba(207,224,255,.9), transparent 60%),
+        radial-gradient(1px 1px at 73% 9%, rgba(207,224,255,.7), transparent 60%),
+        radial-gradient(1.5px 1.5px at 38% 42%, rgba(207,224,255,.6), transparent 60%),
+        radial-gradient(1px 1px at 88% 36%, rgba(207,224,255,.8), transparent 60%),
+        radial-gradient(1px 1px at 57% 71%, rgba(207,224,255,.5), transparent 60%),
+        radial-gradient(1.5px 1.5px at 22% 83%, rgba(207,224,255,.6), transparent 60%),
+        radial-gradient(1px 1px at 93% 88%, rgba(207,224,255,.7), transparent 60%),
+        radial-gradient(1200px 520px at 50% -12%, rgba(58,108,255,.20), transparent 62%),
+        radial-gradient(800px 420px at 105% 110%, rgba(93,240,168,.07), transparent 60%) !important;
+      background-size: 420px 420px, 380px 380px, 520px 520px, 460px 460px, 340px 340px, 480px 480px, 400px 400px, auto, auto !important;
+      background-attachment: fixed; }
+  [data-testid="stSidebar"] { background: rgba(6,10,24,.82); border-right: 1px solid rgba(150,175,230,.12); }
+  .ss-card, [data-testid="stMetric"], div[class*="st-key-guide_"], div[class*="st-key-snap_"], [data-testid="stExpander"] details {
+      background: rgba(12,18,38,.55) !important; border-color: rgba(150,175,230,.12) !important;
+      box-shadow: 0 30px 80px -40px rgba(0,0,0,.75) !important; }
+  .ss-card:hover, [data-testid="stMetric"]:hover { background: rgba(16,24,48,.65) !important; border-color: rgba(150,175,230,.22) !important; }
+  h1, h2 { background: linear-gradient(180deg, #FFFFFF 30%, var(--sp-mint)); -webkit-background-clip: text; background-clip: text;
+           color: transparent !important; text-shadow: none; }
+  h3 { color: #F3F6FF !important; }
+  [data-testid="stMetricValue"] div { background: linear-gradient(180deg, #FFFFFF, var(--sp-mint)); -webkit-background-clip: text;
+      background-clip: text; color: transparent; }
+  .ss-wordmark { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 35%, var(--sp-mint) 100%); -webkit-background-clip: text; background-clip: text; }
+  .ss-hero-bg { display: none; }
+  [data-testid="stBaseButton-secondary"] { background: rgba(255,255,255,.04) !important; border-color: rgba(150,175,230,.22) !important;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  [data-testid="stBaseButton-secondary"]:hover { background: rgba(255,255,255,.09) !important; }
+  .ss-chip, [data-testid="stPageLink"] a { background: rgba(93,240,168,.10) !important; border: 1px solid rgba(93,240,168,.18); }
+"""
+
+
+# Animated market background: one canvas behind every page (price lines drawing themselves, drifting candles,
+# floating ticker tags, a moving chart grid). Desktop: the lines follow the mouse a little and a chart crosshair
+# reads them. Colours come from the theme's CSS variables, so it follows theme and dark-mode changes.
+# Purely decorative: random walks, not real prices. Pauses in hidden tabs; still picture with reduced motion.
+_BG_JS = """
+<script>
+(function () {
+  var APP = '[data-testid="stApp"]', w = window;
+  if (!document.querySelector(APP)) { try { if (window.parent.document.querySelector(APP)) w = window.parent; } catch (e) {} }
+  if (w.__ssBg) return;
+  w.__ssBg = true;
+  var doc = w.document, cv = doc.createElement('canvas'), ctx = cv.getContext('2d');
+  cv.className = 'ss-bg-canvas'; cv.setAttribute('aria-hidden', 'true');
+  function mount() { var app = doc.querySelector(APP); if (app && cv.parentNode !== app) app.insertBefore(cv, app.firstChild); }
+  mount(); w.setInterval(mount, 1500);
+  var still = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = w.matchMedia && w.matchMedia('(pointer: fine)').matches;
+  var W = 0, H = 0, dpr = 1, STEP = 14, SPEED = 9;   // px between points, px per second
+  var C = {}, dark = false;
+  function rgb(v, fb) {
+    v = (v || '').trim(); if (!v) return fb;
+    if (v[0] === '#') { if (v.length === 4) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+      return [parseInt(v.substr(1, 2), 16), parseInt(v.substr(3, 2), 16), parseInt(v.substr(5, 2), 16)]; }
+    var m = v.match(/[0-9.]+/g); return m ? [+m[0], +m[1], +m[2]] : fb;
+  }
+  function colours() {
+    var cs = w.getComputedStyle(doc.documentElement);
+    var bg = rgb(cs.getPropertyValue('--ss-bg'), [255, 255, 255]);
+    dark = (bg[0] * .299 + bg[1] * .587 + bg[2] * .114) < 110;
+    C.main = rgb(cs.getPropertyValue('--ss-primary2'), [47, 109, 181]);
+    C.acc = rgb(cs.getPropertyValue('--sp-mint'), null) || rgb(cs.getPropertyValue('--ss-primary'), C.main);
+    C.alt = rgb(cs.getPropertyValue('--sp-glow'), null) || C.main;
+    C.up = rgb(cs.getPropertyValue('--ss-up'), [10, 159, 58]);
+    C.down = rgb(cs.getPropertyValue('--ss-down'), [229, 72, 77]);
+    C.text = rgb(cs.getPropertyValue('--ss-text'), [30, 40, 50]);
+    C.k = dark ? 1 : .55;                                // everything softer on light backgrounds
+  }
+  function col(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a * C.k).toFixed(3) + ')'; }
+  function walk(n, v, vol) { var a = []; for (var i = 0; i < n; i++) { v += (Math.random() - .5) * vol - v * .04; a.push(v); } return a; }
+  var lines = [], candles = [], tags = [], off = 0, t0 = 0, gridX = 0;
+  var NAMES = ['NIFTY 50', 'SENSEX', 'HDFCBANK', 'ICICIBANK', 'TCS', 'INFY', 'RELIANCE', 'SBIN', 'AXISBANK', 'KOTAKBANK', 'ITC', 'LT', 'BANK NIFTY', 'WIPRO'];
+  function newTag(y) { var ch = (Math.random() - .42) * 3.2;
+    return { x: Math.random() * W, y: y == null ? H + 20 : y, v: 6 + Math.random() * 10, ch: ch,
+             txt: NAMES[(Math.random() * NAMES.length) | 0] + (ch >= 0 ? '  \\u25B2 ' : '  \\u25BC ') + Math.abs(ch).toFixed(2) + '%' }; }
+  function newCandle(prev) { var o = prev ? prev.c : 0, c = o + (Math.random() - .5) * 1.6 - o * .05;
+    return { o: o, c: c, h: Math.max(o, c) + Math.random() * .7, l: Math.min(o, c) - Math.random() * .7 }; }
+  function size() {
+    dpr = Math.min(w.devicePixelRatio || 1, 1.5); W = w.innerWidth; H = w.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.ceil(W / STEP) + 3;
+    lines = [0, 1, 2].map(function (i) { return { pts: walk(n, 0, 1.2 + i * .25), base: .30 + i * .2, amp: .07 + i * .015, seed: i }; });
+    candles = []; for (var i = 0; i < Math.ceil(W / 16) + 3; i++) candles.push(newCandle(candles[i - 1]));
+    tags = []; for (var j = 0; j < Math.max(6, Math.round(W / 160)); j++) tags.push(newTag(Math.random() * H));
+  }
+  var mx = -1, my = -1, px = 0, py = 0;
+  if (fine) {
+    doc.addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; }, { passive: true });
+    doc.addEventListener('mouseleave', function () { mx = -1; }, { passive: true });
+  }
+  function yOf(L, i, s) { var v = L.pts[i]; return H * L.base + v * H * L.amp / 4 + s; }
+  function draw(dt) {
+    ctx.clearRect(0, 0, W, H);
+    var tx = mx < 0 ? 0 : (mx / W - .5), ty = my < 0 ? 0 : (my / H - .5);
+    px += (tx - px) * .06; py += (ty - py) * .06;
+    // moving grid
+    gridX = (gridX + SPEED * dt) % 64;
+    ctx.lineWidth = 1; ctx.strokeStyle = col(C.text, dark ? .045 : .06); ctx.beginPath();
+    for (var gx = -gridX; gx < W; gx += 64) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (var gy = 32; gy < H; gy += 64) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    ctx.stroke();
+    // mouse spotlight
+    if (mx >= 0) { var g = ctx.createRadialGradient(mx, my, 0, mx, my, 320);
+      g.addColorStop(0, col(C.main, .10)); g.addColorStop(1, col(C.main, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    // price lines
+    off += SPEED * dt;
+    while (off >= STEP) { off -= STEP; lines.forEach(function (L) { var a = L.pts, v = a[a.length - 1];
+      a.shift(); a.push(v + (Math.random() - .5) * (1.2 + L.seed * .25) - v * .04); }); }
+    var colsL = [C.alt, C.acc, C.up];
+    var cross = [];
+    lines.forEach(function (L, k) {
+      var shift = py * 26 * (k + 1), dx = px * 18 * (k + 1), c = colsL[k];
+      ctx.beginPath();
+      for (var i = 0; i < L.pts.length; i++) { var x = i * STEP - off + dx, y = yOf(L, i, shift); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.strokeStyle = col(c, dark ? .42 : .38); ctx.lineWidth = 1.6;
+      if (dark) { ctx.shadowColor = col(c, .8); ctx.shadowBlur = 10; }
+      ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.lineTo(W + 40, H); ctx.lineTo(-40, H); ctx.closePath();
+      var f = ctx.createLinearGradient(0, H * (L.base - L.amp), 0, H);
+      f.addColorStop(0, col(c, dark ? .09 : .07)); f.addColorStop(1, col(c, 0)); ctx.fillStyle = f; ctx.fill();
+      // live dot at the newest point
+      var li = Math.min(L.pts.length - 1, Math.floor((W * .86 - dx + off) / STEP)), lx = li * STEP - off + dx, ly = yOf(L, li, shift);
+      var pulse = (t0 * .6 + k * .33) % 1;
+      ctx.fillStyle = col(c, .85); ctx.beginPath(); ctx.arc(lx, ly, 2.6, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = col(c, .5 * (1 - pulse)); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(lx, ly, 3 + pulse * 14, 0, 6.29); ctx.stroke();
+      if (mx >= 0) { var ci = Math.round((mx - dx + off) / STEP); if (ci >= 0 && ci < L.pts.length) cross.push([mx, yOf(L, ci, shift), c, L.pts[ci]]); }
+    });
+    // crosshair that reads the lines under the mouse
+    if (mx >= 0) {
+      ctx.setLineDash([4, 5]); ctx.strokeStyle = col(C.text, .16); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, H); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '600 11px Inter, sans-serif';
+      cross.forEach(function (p) { ctx.fillStyle = col(p[2], .9); ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, 6.29); ctx.fill();
+        var lab = (p[3] >= 0 ? '+' : '') + (p[3] * 1.1).toFixed(2) + '%'; ctx.fillStyle = col(p[2], .75); ctx.fillText(lab, p[0] + 8, p[1] - 6); });
+    }
+    // candles along the bottom
+    var cw = 16, baseY = H * .9, sc = H * .022;
+    var coff = (t0 * SPEED) % cw;
+    if (t0 * SPEED / cw > candles.__n + 1 || candles.__n == null) { candles.__n = Math.floor(t0 * SPEED / cw); candles.shift(); candles.push(newCandle(candles[candles.length - 1])); }
+    for (var q = 0; q < candles.length; q++) { var cd = candles[q], x0 = q * cw - coff, cc = cd.c >= cd.o ? C.up : C.down;
+      ctx.strokeStyle = col(cc, dark ? .26 : .22); ctx.fillStyle = col(cc, dark ? .20 : .16); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0 + 4, baseY - cd.h * sc); ctx.lineTo(x0 + 4, baseY - cd.l * sc); ctx.stroke();
+      var top = baseY - Math.max(cd.o, cd.c) * sc, hgt = Math.max(1.5, Math.abs(cd.c - cd.o) * sc); ctx.fillRect(x0 + 1, top, 6, hgt); }
+    // floating ticker tags
+    ctx.font = '600 11px Inter, sans-serif';
+    tags.forEach(function (tg, i) { tg.y -= tg.v * dt; if (tg.y < -20) tags[i] = tg = newTag();
+      var a = Math.min(1, (H - tg.y) / 160, (tg.y + 20) / 160) * (dark ? .32 : .30);
+      ctx.fillStyle = col(tg.ch >= 0 ? C.up : C.down, a); ctx.fillText(tg.txt, tg.x, tg.y); });
+  }
+  var last = 0, acc = 0;
+  function frame(ts) {
+    w.requestAnimationFrame(frame);
+    if (doc.hidden || cv.style.display === 'none') { last = ts; return; }
+    var dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts; acc += dt;
+    if (acc < 1 / 32) return;                          // about 30 frames a second is plenty for a backdrop
+    t0 += acc; draw(acc); acc = 0;
+  }
+  colours(); size(); w.setInterval(colours, 1000);
+  w.addEventListener('resize', function () { size(); if (still) draw(0); });
+  if (still) { draw(0); w.setInterval(function () { draw(0); }, 1000); } else w.requestAnimationFrame(frame);
+})();
+</script>
+"""
+
+
 def inject_css():
     t = T()
     hue = _hue_shift(THEMES.get(st.session_state.get("ui_theme", "Hunch Classic"), THEMES["Hunch Classic"])["primary2"])
@@ -823,6 +1076,11 @@ def inject_css():
                --ss-side: {t['side']}; --ss-border: {t['border']}; --ss-text: {t['text']}; --ss-muted: {t['muted']};
                --ss-chip: {t['chip']}; --ss-hero1: {t['hero1']}; }}
       {_BASE_CSS}
+      .ss-bg-canvas {{ position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none;
+                      display: {"block" if st.session_state.get("anim_bg", True) else "none"}; }}
+      [data-testid="stAppViewContainer"] {{ position: relative; z-index: 1; background: transparent; }}
+      {_SPACE_CSS if is_space() else ""}
+      {_SPACE_DARK_CSS if is_space() and is_dark() else ""}
       /* recolour Streamlit's built-in blue widget accents to the theme colour (greys and text unaffected) */
       [data-testid="stMultiSelectTagsContainer"] span[role="group"] > span {{ background-color: #2F6DB5 !important; color: #fff !important;
           border-radius: 999px !important; }}
@@ -915,11 +1173,12 @@ _REVEAL_JS = """
 
 
 def reveal_js():
-    try:
-        st.html(_REVEAL_JS, unsafe_allow_javascript=True)
-    except TypeError:                         # older Streamlit: run it from a tiny component iframe instead
-        import streamlit.components.v1 as components
-        components.html(_REVEAL_JS, height=0)
+    for code in (_REVEAL_JS, _BG_JS):
+        try:
+            st.html(code, unsafe_allow_javascript=True)
+        except TypeError:                     # older Streamlit: run it from a tiny component iframe instead
+            import streamlit.components.v1 as components
+            components.html(code, height=0)
 
 
 def header(title: str, subtitle: str = "", page: str | None = None):
