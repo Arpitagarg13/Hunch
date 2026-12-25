@@ -481,7 +481,7 @@ _BASE_CSS = """
   .stApp { background-color: var(--ss-bg);
            background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, var(--ss-primary2) 9%, transparent), transparent 60%),
                              radial-gradient(900px 420px at -10% 0%, color-mix(in srgb, var(--ss-chip) 70%, transparent), transparent 60%);
-           background-attachment: fixed; }
+           }
   html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label { font-family: 'Inter', 'Segoe UI', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Mangal', 'Tunga', sans-serif; }
   h1, h2, h3, h4, h5 { font-family: var(--ss-head) !important; }
   h1, h2, h3 { color: var(--ss-primary) !important; letter-spacing: -0.025em; }
@@ -913,7 +913,7 @@ _SPACE_DARK_CSS = """
         radial-gradient(1200px 520px at 50% -12%, rgba(58,108,255,.20), transparent 62%),
         radial-gradient(800px 420px at 105% 110%, rgba(93,240,168,.07), transparent 60%) !important;
       background-size: 420px 420px, 380px 380px, 520px 520px, 460px 460px, 340px 340px, 480px 480px, 400px 400px, auto, auto !important;
-      background-attachment: fixed; }
+      }
   [data-testid="stSidebar"] { background: rgba(6,10,24,.82); border-right: 1px solid rgba(150,175,230,.12); }
   .ss-card, [data-testid="stMetric"], div[class*="st-key-guide_"], div[class*="st-key-snap_"], [data-testid="stExpander"] details {
       background: rgba(12,18,38,.55) !important; border-color: rgba(150,175,230,.12) !important;
@@ -980,7 +980,7 @@ _BG_JS = """
   function newCandle(prev) { var o = prev ? prev.c : 0, c = o + (Math.random() - .5) * 1.6 - o * .05;
     return { o: o, c: c, h: Math.max(o, c) + Math.random() * .7, l: Math.min(o, c) - Math.random() * .7 }; }
   function size() {
-    dpr = Math.min(w.devicePixelRatio || 1, 1.5); W = w.innerWidth; H = w.innerHeight;
+    dpr = 1; W = w.innerWidth; H = w.innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var n = Math.ceil(W / STEP) + 3;
     lines = [0, 1, 2].map(function (i) { return { pts: walk(n, 0, 1.2 + i * .25), base: .30 + i * .2, amp: .07 + i * .015, seed: i }; });
@@ -1017,8 +1017,7 @@ _BG_JS = """
       ctx.beginPath();
       for (var i = 0; i < L.pts.length; i++) { var x = i * STEP - off + dx, y = yOf(L, i, shift); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
       ctx.strokeStyle = col(c, dark ? .42 : .38); ctx.lineWidth = 1.6;
-      if (dark) { ctx.shadowColor = col(c, .8); ctx.shadowBlur = 10; }
-      ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.stroke();
       ctx.lineTo(W + 40, H); ctx.lineTo(-40, H); ctx.closePath();
       var f = ctx.createLinearGradient(0, H * (L.base - L.amp), 0, H);
       f.addColorStop(0, col(c, dark ? .09 : .07)); f.addColorStop(1, col(c, 0)); ctx.fillStyle = f; ctx.fill();
@@ -1051,12 +1050,20 @@ _BG_JS = """
       var a = Math.min(1, (H - tg.y) / 160, (tg.y + 20) / 160) * (dark ? .32 : .30);
       ctx.fillStyle = col(tg.ch >= 0 ? C.up : C.down, a); ctx.fillText(tg.txt, tg.x, tg.y); });
   }
+  // Scrolling always wins: stop drawing while the page moves or a finger is down, resume shortly after.
+  var busyUntil = 0, touching = false;
+  function busy() { busyUntil = w.performance.now() + 400; }
+  ['scroll', 'wheel', 'touchmove'].forEach(function (ev) { doc.addEventListener(ev, busy, { passive: true, capture: true }); });
+  doc.addEventListener('touchstart', function () { touching = true; busy(); }, { passive: true, capture: true });
+  doc.addEventListener('touchend', function () { touching = false; busy(); }, { passive: true, capture: true });
+  var FPS = fine ? 24 : 12;                            // phones and tablets: a calmer, cheaper backdrop
+  var shown = true; w.setInterval(function () { shown = w.getComputedStyle(cv).display !== 'none'; }, 1000);
   var last = 0, acc = 0;
   function frame(ts) {
     w.requestAnimationFrame(frame);
-    if (doc.hidden || cv.style.display === 'none') { last = ts; return; }
-    var dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts; acc += dt;
-    if (acc < 1 / 32) return;                          // about 30 frames a second is plenty for a backdrop
+    if (doc.hidden || touching || !shown || ts < busyUntil) { last = ts; acc = 0; return; }
+    var dt = Math.min(.1, (ts - (last || ts)) / 1000); last = ts; acc += dt;
+    if (acc < 1 / FPS) return;
     t0 += acc; draw(acc); acc = 0;
   }
   colours(); size(); w.setInterval(colours, 1000);
@@ -1066,6 +1073,15 @@ _BG_JS = """
 </script>
 """
 
+
+# With the moving background on, blur effects would have to be recomputed on every frame (the main cause of
+# lag on phones). Drop them and give cards a nearly solid fill instead; they look the same and scroll smoothly.
+_BG_ON_CSS = """
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  [data-testid="stMetric"], .ss-card, div[class*="st-key-guide_"], div[class*="st-key-snap_"], [data-testid="stExpander"] details,
+  .ss-tape { background: color-mix(in srgb, var(--ss-card) 94%, transparent) !important; }
+  [data-testid="stSidebar"] { background: var(--ss-side) !important; }
+"""
 
 def inject_css():
     t = T()
@@ -1078,9 +1094,10 @@ def inject_css():
       {_BASE_CSS}
       .ss-bg-canvas {{ position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none;
                       display: {"block" if st.session_state.get("anim_bg", True) else "none"}; }}
-      [data-testid="stAppViewContainer"] {{ position: relative; z-index: 1; background: transparent; }}
+      [data-testid="stAppViewContainer"] {{ z-index: 1; background: transparent; }}
       {_SPACE_CSS if is_space() else ""}
       {_SPACE_DARK_CSS if is_space() and is_dark() else ""}
+      {_BG_ON_CSS if st.session_state.get("anim_bg", True) else ""}
       /* recolour Streamlit's built-in blue widget accents to the theme colour (greys and text unaffected) */
       [data-testid="stMultiSelectTagsContainer"] span[role="group"] > span {{ background-color: #2F6DB5 !important; color: #fff !important;
           border-radius: 999px !important; }}
