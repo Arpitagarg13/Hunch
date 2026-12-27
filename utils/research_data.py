@@ -4,8 +4,8 @@ Free research data saved next to the price snapshot (refreshed by fetch_data.py 
 - data/factors.csv  Indian Fama-French + momentum factors (daily), IIM Ahmedabad data library.
                     Cite: Agarwalla, S. K., Jacob, J. and Varma, J. R. (2013), Four factor model in Indian
                     equities market, W.P. No. 2013-09-05, Indian Institute of Management, Ahmedabad.
-- data/macro.csv    India's interest rates and consumer prices (monthly), from FRED (Federal Reserve Bank of
-                    St. Louis), which republishes OECD Main Economic Indicators.
+- data/macro.csv    India's interest rates and consumer prices (monthly), from the OECD Key Economic Indicators
+                    (free SDMX API); FRED, which republishes the same OECD series, is the backup.
 
 The app only reads these files; it never calls IIM Ahmedabad or FRED while someone is using it.
 """
@@ -25,6 +25,10 @@ MACRO_CSV = os.path.join(DATA_DIR, "macro.csv")
 IIMA_PAGE = "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/"
 IIMA_CITATION = ("Agarwalla, S. K., Jacob, J. and Varma, J. R. (2013), Four factor model in Indian equities market, "
                  "W.P. No. 2013-09-05, IIM Ahmedabad")
+OECD_URL = ("https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_KEI@DF_KEI,/IND.M.IRSTCI+IRLT+CP..._Z._Z."
+            "?startPeriod={start}&format=csv")
+OECD_MEASURES = {"IRSTCI": "call_rate", "IRLT": "gsec_10y", "CP": "cpi"}
+MACRO_SOURCE = "OECD Key Economic Indicators for India (via the OECD data API)"
 FRED_SERIES = {                       # FRED id -> our column (all monthly, percent or index)
     "IRSTCI01INM156N": "call_rate",   # overnight call money rate: moves with the RBI repo rate
     "INDIRLTLT01STM": "gsec_10y",     # 10-year government bond yield
@@ -99,15 +103,39 @@ def fetch_factors(since: str = "2018-01-01") -> pd.DataFrame:
     return f
 
 
-def fetch_macro(since: str = "2015-01-01") -> pd.DataFrame:
+def parse_oecd_csv(raw: bytes) -> pd.DataFrame:
+    """OECD SDMX CSV (one row per observation) -> monthly columns call_rate, gsec_10y, cpi."""
+    d = pd.read_csv(io.BytesIO(raw))
+    d = d[d["MEASURE"].isin(OECD_MEASURES) & ((d["MEASURE"] != "CP") | (d["UNIT_MEASURE"] == "IX"))]
+    d = d.assign(Date=pd.to_datetime(d["TIME_PERIOD"].astype(str) + "-01"),
+                 value=pd.to_numeric(d["OBS_VALUE"], errors="coerce"))
+    m = d.pivot_table(index="Date", columns="MEASURE", values="value", aggfunc="last").rename(columns=OECD_MEASURES)
+    missing = set(OECD_MEASURES.values()) - set(m.columns)
+    if missing:
+        raise ValueError(f"OECD file lacks {missing}")
+    m.columns.name = None
+    return m[list(OECD_MEASURES.values())].sort_index()
+
+
+def _fetch_fred(since: str) -> pd.DataFrame:
     # one request for all three series (FRED can be slow, so fewer and retried requests)
     raw = pd.read_csv(io.BytesIO(_get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + ",".join(FRED_SERIES))))
     raw = raw.rename(columns={raw.columns[0]: "Date", **FRED_SERIES})
     raw["Date"] = pd.to_datetime(raw["Date"])
-    m = raw.set_index("Date")[list(FRED_SERIES.values())].apply(pd.to_numeric, errors="coerce").sort_index()
+    return raw.set_index("Date")[list(FRED_SERIES.values())].apply(pd.to_numeric, errors="coerce").sort_index()
+
+
+def fetch_macro(since: str = "2015-01-01") -> pd.DataFrame:
+    try:
+        m = parse_oecd_csv(_get(OECD_URL.format(start=str(pd.Timestamp(since) - pd.DateOffset(years=1))[:7])))
+        source = "OECD"
+    except Exception as e:
+        print(f"OECD download failed ({type(e).__name__}: {e}); trying FRED")
+        m, source = _fetch_fred(since), "FRED"
     m["inflation"] = m["cpi"].pct_change(12, fill_method=None) * 100        # year-on-year CPI inflation, %
     m = m[m.index >= since]
     m.index.name = "Date"
+    m.attrs["release"] = source
     return m
 
 
@@ -115,13 +143,13 @@ def refresh_research_data() -> None:
     """Called by fetch_data.py. Each source is independent: a failure keeps that source's saved file."""
     os.makedirs(DATA_DIR, exist_ok=True)
     for label, fn, path in (("Fama-French factors (IIM Ahmedabad)", fetch_factors, FACTORS_CSV),
-                            ("India macro series (FRED)", fetch_macro, MACRO_CSV)):
+                            ("India macro series", fetch_macro, MACRO_CSV)):
         try:
             d = fn()
             if len(d) < 24:
                 raise ValueError(f"only {len(d)} rows")
             d.to_csv(path, float_format="%.8g")
-            extra = f", release {d.attrs['release']}" if "release" in d.attrs else ""
+            extra = f", source/release {d.attrs['release']}" if "release" in d.attrs else ""
             print(f"Saved {label}: {len(d)} rows, {d.index.min():%b-%Y} → {d.index.max():%b-%Y}{extra}")
             print(d.tail(2))
         except Exception as e:                               # never let this block the price refresh
