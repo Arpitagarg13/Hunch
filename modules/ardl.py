@@ -1,5 +1,6 @@
 """
-Short-run and long-run dependency of bank stock prices on economic factors:
+India's economy at a glance (interest rates and inflation, from FRED) and how stocks fared as rates moved;
+then the short-run and long-run dependency of stock prices on economic factors:
 ARDL with error-correction (bounds test), estimated separately on
 1-year and 5-year data, plus the Koyck distributed-lag model and Granger causality.
 """
@@ -10,8 +11,9 @@ import streamlit as st
 
 from utils.i18n import t as _t
 
-from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, footer, header, name, show_technical,
-                            stocks, style, technical)
+from modules.common import (explain, BANK_COLORS, data_or_stop, download_csv, empty_state, footer, header, name,
+                            show_technical, stocks, style, technical, T)
+from utils.research_data import load_macro
 from utils.config import FACTORS
 from utils.data import aligned_factors, simple_returns, slice_window
 from utils import ardl_engine as ae
@@ -34,6 +36,8 @@ def render():
            "Measured with an ARDL (Autoregressive Distributed Lag) model on **1-year** and **5-year** data.", page="macro")
     close, _ = data_or_stop()
     S = stocks()
+    _economy_section(close, S)
+    st.subheader(_t("How each stock reacts to the market, rupee, oil and fear"))
     data = aligned_factors(close, S)
 
     # ============================================================
@@ -180,3 +184,76 @@ def render():
     download_csv(gt, f"granger_{name(bank).replace(' ', '_')}.csv")
     st.caption(_t("'Yes' means past moves in the factor help predict the stock's next move beyond its own past."))
     footer()
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def _macro():
+    return load_macro()
+
+
+def _economy_section(close: pd.DataFrame, S):
+    """India's interest rates and inflation, and how the watchlist did while rates rose, held or fell."""
+    st.subheader(_t("India's economy: interest rates and inflation"))
+    M = _macro()
+    if M.empty or not {"call_rate", "gsec_10y", "inflation"} <= set(M.columns):
+        empty_state("Economy data isn't available yet", "It is added by the daily data refresh.", "query_stats")
+        return
+    M = M[M.index >= close.index.min() - pd.DateOffset(months=13)]
+    last = M.dropna(subset=["call_rate"]).index.max()
+    prev = last - pd.DateOffset(years=1)
+
+    def tile(col, label, help_):
+        s_ = M[col].dropna()
+        now = s_.iloc[-1]
+        before = s_[s_.index <= prev]
+        delta = f"{now - before.iloc[-1]:+.2f} pts vs a year ago" if len(before) else None
+        return label, f"{now:.2f}%", delta, help_
+    k = st.columns(3)
+    for c, (label, val, delta, help_) in zip(k, [
+            tile("call_rate", "Overnight interest rate", "The call money rate banks lend to each other at overnight. "
+                 "It closely follows the RBI's repo rate."),
+            tile("gsec_10y", "10-year government bond yield", "What the government pays to borrow for 10 years."),
+            tile("inflation", "Inflation (consumer prices, yearly)", "RBI's target is 4%, with a 2–6% band.")]):
+        c.metric(_t(label), val, delta, delta_color="off", help=_t(help_))
+
+    view = M[M.index >= close.index.min()]
+    fig = go.Figure()
+    fig.add_hrect(y0=2, y1=6, fillcolor="rgba(46,160,90,0.08)", line_width=0, layer="below",
+                  annotation_text="RBI inflation band (2–6%)", annotation_position="top left",
+                  annotation_font_size=10)
+    for col, lab_, colr in (("call_rate", "Overnight rate (≈ repo rate)", T()["primary2"]),
+                            ("gsec_10y", "10-year bond yield", "#E08A1E"), ("inflation", "Inflation", "#D64545")):
+        fig.add_trace(go.Scatter(x=view.index, y=view[col], name=lab_, mode="lines", line=dict(width=2.2, color=colr),
+                                 hovertemplate="%{y:.2f}%"))
+    if "^NSEI" in close:
+        nifty = close["^NSEI"].dropna().resample("MS").last()
+        nifty = nifty[nifty.index >= view.index.min()]
+        fig.add_trace(go.Scatter(x=nifty.index, y=nifty / nifty.iloc[0] * 100, name="Nifty 50 (start = 100, right)",
+                                 yaxis="y2", mode="lines", line=dict(width=1.4, color="#8a94a6", dash="dot"),
+                                 hovertemplate="%{y:.0f}"))
+        fig.update_layout(yaxis2=dict(overlaying="y", side="right", showgrid=False, title="Nifty 50 (start = 100)"))
+    fig.update_layout(title="Interest rates and inflation in India (monthly)")
+    st.plotly_chart(style(fig, 400, "%", movable=False), width="stretch")
+    explain("macro_economy")
+
+    # How did stocks do while rates were rising / steady / falling?
+    chg = M["call_rate"].diff(3)
+    regime = pd.Series(np.where(chg > 0.25, "Rates rising", np.where(chg < -0.25, "Rates falling", "Rates steady")),
+                       index=M.index)[chg.notna()]
+    cols = [t for t in list(S) + ["^NSEI"] if t in close]
+    monthly = close[cols].resample("MS").last().pct_change(fill_method=None)
+    joined = monthly.join(regime.rename("regime"), how="inner").dropna(subset=["regime"])
+    if len(joined) >= 12:
+        st.markdown("**" + _t("How did your stocks do while rates were rising, steady or falling?") + "**")
+        groups = [g for g in ("Rates rising", "Rates steady", "Rates falling") if (joined["regime"] == g).any()]
+        tab = pd.DataFrame({g: joined[joined["regime"] == g][cols].mean() * 100 for g in groups})
+        tab.index = ["Nifty 50" if t == "^NSEI" else name(t) for t in tab.index]
+        counts = joined["regime"].value_counts()
+        tab.columns = [f"{g} ({counts[g]} months)" for g in groups]
+        st.dataframe(tab.style.format("{:+.1f}%").background_gradient(cmap="RdYlGn", axis=None, vmin=-4, vmax=4),
+                     width="stretch")
+        st.caption(_t("Average monthly return in each kind of month. Rates count as rising or falling when the "
+                      "overnight rate moved more than 0.25 percentage points over the previous 3 months. There are "
+                      "only a few months in each group, so read this as a description of the past, not a rule."))
+    st.caption(_t("Source: OECD Key Economic Indicators for India.") + f" {last:%b %Y}.")
+

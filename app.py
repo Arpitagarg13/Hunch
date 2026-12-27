@@ -2,7 +2,7 @@ import os
 
 import streamlit as st
 
-from modules import (about, algorithmic_trading, ardl, backtester, company, forecast, home, index_view,
+from modules import (about, algorithmic_trading, ardl, backtester, company, compare, forecast, home, index_view,
                      investor_advice, sectors, what_if,
                      portfolio, risk_returns, stock_ml)
 from modules.chat import apply_pending_navigation, chat_launcher
@@ -52,6 +52,7 @@ pages = {
     ],
     _t("Analyse"): [
         st.Page(risk_returns.render, title=_t("Risk & Returns"), icon=":material/balance:", url_path="risk"),
+        st.Page(compare.render, title=_t("Compare Two Stocks"), icon=":material/compare_arrows:", url_path="compare"),
         st.Page(portfolio.render, title=_t("Portfolio Builder"), icon=":material/pie_chart:", url_path="portfolio"),
         st.Page(forecast.render, title=_t("Forecasts"), icon=":material/insights:", url_path="forecasts"),
         st.Page(ardl.render, title=_t("Macro Impact"), icon=":material/public:", url_path="macro"),

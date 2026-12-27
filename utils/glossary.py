@@ -51,6 +51,17 @@ GLOSSARY = {
     "Random forest": "Many decision trees voting together; usually steadier than a single tree.",
     "Accuracy": "Share of days the model called the direction correctly. 50% is a coin toss.",
     "Sector index": "An index of the companies in one industry, e.g. Nifty IT or Nifty Bank.",
+    "Fama-French factors": "Common forces that move many stocks together: the market, company size (small vs big), "
+                           "value (cheap vs pricey) and momentum (recent winners).",
+    "Alpha": "Return a stock earned beyond what the market and other common forces explain. Usually close to zero.",
+    "CAPM": "Capital Asset Pricing Model: a stock's expected return depends only on its beta to the market.",
+    "Repo rate": "The interest rate at which the RBI lends to banks. When it rises, loans get dearer across the economy.",
+    "Inflation": "How fast prices of everyday goods rise, as a yearly %. India's target is 4% (range 2–6%).",
+    "Bond yield": "The yearly return on a government bond. Higher yields make safe investments more attractive than shares.",
+    "Statistical significance": "Whether a difference is big and consistent enough that it is unlikely to be just luck.",
+    "p-value": "The chance of seeing a gap this big if there were really no difference. Below 5% = probably a real "
+               "difference.",
+    "NAV": "Net asset value: the price of one unit of a mutual fund, published every business day.",
 }
 
 # Which terms each page's "Key terms" popover lists
@@ -58,16 +69,17 @@ PAGE_TERMS = {
     "home": ["Return", "Volatility", "Market cap"],
     "company": ["P/E ratio", "P/B ratio", "ROE", "Dividend yield", "Market cap", "Stock split", "Beta"],
     "risk": ["Annualised return", "Volatility", "Sharpe ratio", "Sortino ratio", "Max drawdown",
-             "VaR (Value at Risk)", "Beta", "Correlation", "Risk-free rate"],
+             "VaR (Value at Risk)", "Beta", "Correlation", "Risk-free rate", "CAPM", "Fama-French factors", "Alpha"],
     "portfolio": ["Diversification", "Efficient frontier", "Sharpe ratio", "Volatility", "Correlation",
                   "Max drawdown"],
     "forecasts": ["ARIMA", "GARCH", "Volatility"],
-    "macro": ["ARDL", "Granger causality", "Beta"],
+    "macro": ["Repo rate", "Inflation", "Bond yield", "ARDL", "Granger causality", "Beta"],
     "signals": ["Moving average (SMA)", "MACD", "RSI", "Backtest", "Buy & hold", "Transaction cost",
                 "Sharpe ratio"],
     "ml": ["Logistic regression", "Random forest", "Accuracy", "Backtest"],
     "advice": ["Sharpe ratio", "Max drawdown", "Volatility", "Buy & hold"],
-    "whatif": ["SIP", "XIRR", "Annualised return", "Max drawdown"],
+    "whatif": ["SIP", "XIRR", "NAV", "Annualised return", "Max drawdown"],
+    "compare": ["Annualised return", "Volatility", "Max drawdown", "Correlation", "Statistical significance", "p-value"],
     "backtest": ["Backtest", "Moving average (SMA)", "RSI", "MACD", "Transaction cost", "Buy & hold",
                  "Sharpe ratio", "Max drawdown"],
     "sectors": ["Sector index", "Return", "Beta", "Diversification"],
@@ -128,6 +140,17 @@ CHART_NOTES = {
                    "end = more growth over the period.",
     "risk_scatter": "Each dot is a stock. Up = more return per year, right = more risk. The best place to be is "
                     "top-left: high return for little risk.",
+    "risk_factors": "Each row is a stock, each column a common market force. Red = the stock rises when that force "
+                    "rises; blue = it moves the other way. Market near 1 = moves with the market; the other columns "
+                    "near 0 = that force barely matters.",
+    "macro_economy": "Lines show India's interest rates and inflation over time. When the RBI raises rates (the call "
+                     "rate climbs), borrowing gets dearer, which tends to weigh on shares, especially banks and "
+                     "borrowers.",
+    "compare_growth": "Both lines start at ₹100 on the same day. The gap at the end is how far one pulled ahead.",
+    "compare_stress": "Each bar is how much each stock fell or rose during a tough period for the market. "
+                      "Smaller falls = more resilient.",
+    "compare_hist": "How often each size of daily move happened. A wider, flatter shape = a bumpier stock; long "
+                    "tails = more surprise days than a normal bell curve would suggest.",
     "risk_beta": "Beta compares each stock with the Nifty 50. Above 1 = swings more than the market; below 1 = calmer.",
     "risk_rollcorr": "How closely your stocks moved together over time. It usually jumps during market shocks "
                      "(dashed lines) — exactly when diversification is needed most.",

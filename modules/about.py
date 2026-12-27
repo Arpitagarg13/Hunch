@@ -85,14 +85,15 @@ def render():
         _t("| Page | What it tells you | Methods |\n|---|---|---|\n"
         "| Home | Today's prices and recent performance | Returns, volatility |\n"
         "| Company Profile | What the company does, key numbers, price history, news | Yahoo Finance data |\n"
-        "| Risk & Returns | How risky each stock is and how they move together | Sharpe, Sortino, VaR, drawdown, beta, rolling correlation |\n"
+        "| Risk & Returns | How risky each stock is, how they move together and what drives them | Sharpe, Sortino, VaR, drawdown, beta, rolling correlation, CAPM, Fama-French four-factor model |\n"
+        "| Compare Two Stocks | Two stocks head to head: is the gap real or luck, and how did they do in market falls? | Paired t-test, Levene test, drawdown episodes, normality tests |\n"
         "| Portfolio Builder | The best way to mix your stocks | Markowitz optimisation, efficient frontier, risk contribution, event study |\n"
         "| Forecasts | Where the price and volatility may go next | ARMA, ARIMA, ARCH, GARCH, GJR-GARCH |\n"
-        "| Macro Impact | How stocks react to the market, rupee, oil and fear | ARDL bounds test, Koyck lag, Granger causality |\n"
+        "| Macro Impact | India's interest rates and inflation, and how stocks react to the market, rupee, oil and fear | ARDL bounds test, Koyck lag, Granger causality |\n"
         "| Signal Lab | What classic trading rules say today | SMA crossover, MACD, RSI, volume; out-of-sample test |\n"
         "| ML Experiment | Can machine learning call tomorrow's move? | Logistic regression, decision tree, random forest |\n"
         "| Learning Insights | One overall score per stock, ranked into thirds | Weighted multi-factor scorecard |\n"
-        "| What If I Had Invested | What a lump sum or monthly SIP would be worth today | CAGR, XIRR |\n"
+        "| What If I Had Invested | What a lump sum or monthly SIP in a stock or mutual fund would be worth today | CAGR, XIRR |\n"
         "| Sector View | Your sector mix and each stock vs its sector index | Relative return, beta, correlation |\n"
         "| Rule Backtester | Test your own buy/sell rule on history | Moving averages, RSI, MACD, stops; lag-correct backtest |"))
 
@@ -100,6 +101,9 @@ def render():
     st.markdown(_t("- **Prices, company details, financial statements and news:** Yahoo Finance (through the unofficial `yfinance` tool), "
                 "saved once a day. Hunch is free and non-commercial.\n"
                 "- **Market factors:** Nifty 50, Nifty Bank, USD/INR, Brent crude, India VIX\n"
+                "- **Fama-French factors for India:** IIM Ahmedabad data library (Agarwalla, Jacob & Varma, 2013)\n"
+                "- **Interest rates and inflation:** OECD Key Economic Indicators for India\n"
+                "- **Mutual fund NAVs:** AMFI, through the free mfapi.in service\n"
                 "- **Numbers can be late or wrong.** Check an official source such as the NSE website before relying on any figure."))
 
     st.subheader(_t("Your privacy"))

@@ -37,6 +37,8 @@ PAGES = {   # url_path: (English title, words that point to it)
                                    "सूचकांक", "ಸೂಚ್ಯಂಕ", "ಮಾರುಕಟ್ಟೆ ಸೂಚ್ಯಂಕ"]),
     "what-if": ("What If I Had Invested", ["what if", "invested", "sip calculator", "calculator", "lump sum",
                                            "अगर मैंने", "निवेश किया होता", "ಹೂಡಿಕೆ ಮಾಡಿದ್ದರೆ", "ಕ್ಯಾಲ್ಕುಲೇಟರ್"]),
+    "compare": ("Compare Two Stocks", ["compare two stocks", "compare page", "head to head", "two stocks",
+                                       "दो शेयरों की तुलना", "ಎರಡು ಷೇರುಗಳ ಹೋಲಿಕೆ"]),
     "risk": ("Risk & Returns", ["risk and returns", "risk & returns", "risk page", "returns page", "जोखिम और रिटर्न",
                                 "ಅಪಾಯ ಮತ್ತು ಆದಾಯ"]),
     "portfolio": ("Portfolio Builder", ["portfolio builder", "portfolio", "पोर्टफोलियो", "ಪೋರ್ಟ್‌ಫೋಲಿಯೊ", "ಪೋರ್ಟ್ಫೋಲಿಯೋ"]),
@@ -481,6 +483,11 @@ def respond(message: str, current: list) -> Reply:
                      stocks=left)
 
     # --- compare stocks ---
+    if _has(text, COMPARE) and len(stocks) == 2:       # exactly two: the head-to-head page
+        merged = (stocks + [c for c in current if c not in stocks])[:MAX_STOCKS]
+        return Reply(tf("Comparing **{a}** and **{b}** head to head.", a=_names(stocks[:1]), b=_names(stocks[1:])),
+                     goto="compare", stocks=merged if merged != list(current) else None,
+                     state={"cmp_a": stocks[0], "cmp_b": stocks[1]}, chips=["Open Risk & Returns"])
     if _has(text, COMPARE) and len(stocks) >= 2:
         chosen = stocks[:MAX_STOCKS]
         return Reply(tf("Comparing **{names}**. I opened Risk & Returns; Home and every other page now use these "

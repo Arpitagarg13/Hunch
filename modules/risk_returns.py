@@ -1,6 +1,7 @@
 """
 Risk & Returns: how much each stock earned versus how much risk it carried —
-return, volatility, Sharpe, worst fall, VaR, beta, rolling beta and correlation.
+return, volatility, Sharpe, worst fall, VaR, beta, rolling beta and correlation,
+and what drives each stock's returns (CAPM and the Fama-French four-factor model).
 """
 import numpy as np
 import pandas as pd
@@ -9,12 +10,14 @@ import streamlit as st
 
 from utils.i18n import t as _t
 
-from modules.common import (explain, NEUTRAL, color, data_or_stop, download_csv, fmt_table, footer, header,
+from modules.common import (explain, NEUTRAL, color, data_or_stop, download_csv, empty_state, fmt_table, footer, header,
                             line_chart, name, rf_input, show_technical, stocks, style, technical,
                             window_selector)
 from utils.config import EVENTS, MARKET_INDEX
 from utils.data import bank_prices, simple_returns, slice_window
 from utils.portfolio_engine import metrics_table
+from utils import factor_engine as fe
+from utils.research_data import IIMA_CITATION, load_factors
 
 
 def _risk_level(vol):
@@ -118,4 +121,62 @@ def render():
     fig.update_layout(title="How closely the stocks move together (1 = identical, 0 = unrelated)")
     st.plotly_chart(style(fig, 420), width="stretch")
     explain("risk_corr")
+    _factor_section(rets)
     footer()
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def _factors():
+    return load_factors()
+
+
+def _factor_section(rets: pd.DataFrame):
+    """What drives each stock's returns: market, size, value and momentum (Fama-French-Carhart, Indian data)."""
+    st.subheader(_t("What drives each stock's returns?"))
+    st.markdown(_t("Researchers explain a stock's returns with a few common forces: the **overall market**, "
+                   "**company size**, **value vs growth** and **momentum** (recent winners keep winning). "
+                   "This uses the Fama-French four-factor model with Indian data from IIM Ahmedabad."))
+    F = _factors()
+    if F.empty:
+        empty_state("Factor data isn't available yet", "It is added by the daily data refresh.", "query_stats")
+        return
+    res = fe.regress(rets, F)
+    if res.empty:
+        empty_state("Not enough overlapping days", "The factor data ends on " + f"{F.index.max():%d %b %Y}. "
+                    "Pick a longer time period above.", "event")
+        return
+    order = [t for t in rets.columns if t in res.index]
+    res = res.loc[order]
+    z = res[fe.FACTORS].astype(float)
+    lim = max(1.2, float(np.nanmax(np.abs(z.values))))
+    fig = go.Figure(go.Heatmap(
+        z=z.values, x=[fe.LABELS[f] for f in fe.FACTORS], y=[name(t) for t in z.index], zmid=0, zmin=-lim, zmax=lim,
+        colorscale="RdBu_r", text=z.round(2).values, texttemplate="%{text}", hovertemplate="%{y} · %{x}: %{z:.2f}<extra></extra>"))
+    fig.update_layout(title="How strongly each stock is pulled by each force", yaxis=dict(autorange="reversed"))
+    st.plotly_chart(style(fig, 110 + 46 * len(z), movable=False), width="stretch")
+    explain("risk_factors")
+    table = pd.DataFrame({
+        "In plain words": [fe.plain_words(res.loc[t]) for t in res.index],
+        "Extra return a year (alpha)": [f"{a:+.1%}" + ("" if abs(ta) > 2 else " (not reliable)")
+                                        for a, ta in zip(res["alpha_year"], res["t_alpha"])],
+        "Explained by these forces": [f"{r:.0%}" for r in res["r2"]],
+    }, index=[name(t) for t in res.index])
+    st.dataframe(table, width="stretch")
+    if show_technical():
+        with technical("Regression details (CAPM vs four-factor)"):
+            st.markdown(_t("Daily excess returns (stock − risk-free) regressed on the factors, OLS with Newey-West "
+                           "(5-lag) t-statistics. |t| > 2 ≈ statistically reliable at the 5% level."))
+            det = res[fe.FACTORS + [f"t_{f}" for f in fe.FACTORS] + ["alpha_year", "t_alpha", "r2",
+                      "capm_beta", "capm_alpha_year", "t_capm_alpha", "capm_r2", "days"]].astype(float)
+            det = det.rename(index=name, columns={"MKT_RF": "β market", "SMB": "β size", "HML": "β value",
+                                                  "WML": "β momentum", "t_MKT_RF": "t market", "t_SMB": "t size",
+                                                  "t_HML": "t value", "t_WML": "t momentum", "alpha_year": "α / year",
+                                                  "t_alpha": "t α", "r2": "R²", "capm_beta": "CAPM β",
+                                                  "capm_alpha_year": "CAPM α / year", "t_capm_alpha": "t CAPM α",
+                                                  "capm_r2": "CAPM R²", "days": "Days"})
+            st.dataframe(det.style.format(precision=2).format({"α / year": "{:+.1%}", "CAPM α / year": "{:+.1%}",
+                                                               "R²": "{:.0%}", "CAPM R²": "{:.0%}", "Days": "{:.0f}"}),
+                         width="stretch")
+            download_csv(det, "factor_regressions.csv")
+    st.caption(f"Factors: {IIMA_CITATION}. Data from {res['start'].min():%d %b %Y} to {res['end'].max():%d %b %Y} "
+               "(IIM Ahmedabad updates it three times a year).")
