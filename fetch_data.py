@@ -11,6 +11,7 @@ so it still runs in the viva even if Yahoo Finance is slow or blocked.
 import os
 
 from utils.data import PRICES_CSV, SNAPSHOT_STOCKS, download_live, load_snapshot, save_snapshot
+from utils.research_data import refresh_research_data
 
 if __name__ == "__main__":
     close, volume = download_live(SNAPSHOT_STOCKS)     # default stocks + the four project banks
@@ -24,3 +25,6 @@ if __name__ == "__main__":
     print(f"Saved {close.shape[0]} days × {close.shape[1]} series "
           f"({close.index.min():%d-%b-%Y} → {close.index.max():%d-%b-%Y}) to data/")
     print(close.tail(3).round(2))
+
+    # Fama-French factors (IIM Ahmedabad) and India's rates and inflation (FRED); failures keep the saved files
+    refresh_research_data()
