@@ -12,6 +12,7 @@ The app only reads these files; it never calls IIM Ahmedabad or FRED while someo
 import io
 import os
 import re
+import time
 import urllib.request
 
 import numpy as np
@@ -33,9 +34,15 @@ FACTOR_COLS = ["MKT_RF", "SMB", "HML", "WML", "RF"]
 _UA = {"User-Agent": "Mozilla/5.0 (research data refresh; educational project)"}
 
 
-def _get(url: str, timeout: int = 60) -> bytes:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=timeout) as r:
-        return r.read()
+def _get(url: str, timeout: int = 90, tries: int = 3) -> bytes:
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=timeout) as r:
+                return r.read()
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(10 * (i + 1))
 
 
 def _norm(c: str) -> str:
@@ -93,13 +100,11 @@ def fetch_factors(since: str = "2018-01-01") -> pd.DataFrame:
 
 
 def fetch_macro(since: str = "2015-01-01") -> pd.DataFrame:
-    cols = {}
-    for sid, name in FRED_SERIES.items():
-        s = pd.read_csv(io.BytesIO(_get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}")))
-        s.columns = ["Date", name]
-        s["Date"] = pd.to_datetime(s["Date"])
-        cols[name] = pd.to_numeric(s.set_index("Date")[name], errors="coerce")
-    m = pd.DataFrame(cols).sort_index()
+    # one request for all three series (FRED can be slow, so fewer and retried requests)
+    raw = pd.read_csv(io.BytesIO(_get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + ",".join(FRED_SERIES))))
+    raw = raw.rename(columns={raw.columns[0]: "Date", **FRED_SERIES})
+    raw["Date"] = pd.to_datetime(raw["Date"])
+    m = raw.set_index("Date")[list(FRED_SERIES.values())].apply(pd.to_numeric, errors="coerce").sort_index()
     m["inflation"] = m["cpi"].pct_change(12, fill_method=None) * 100        # year-on-year CPI inflation, %
     m = m[m.index >= since]
     m.index.name = "Date"

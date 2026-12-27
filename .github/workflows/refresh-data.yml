@@ -1,4 +1,5 @@
-# Refreshes the offline price snapshot (data/prices.csv, data/volume.csv) every weekday
+# Refreshes the offline price snapshot (data/prices.csv, data/volume.csv) every weekday,
+# plus the Fama-French factors (data/factors.csv) and India's rates and inflation (data/macro.csv),
 # after the NSE close, so Offline mode and the Yahoo-outage fallback are never stale.
 name: Refresh offline data snapshot
 
@@ -34,13 +35,13 @@ jobs:
 
       - name: Commit the new snapshot (only if it changed)
         run: |
-          if git diff --quiet -- data/; then
+          if [ -z "$(git status --porcelain -- data/)" ]; then
             echo "Snapshot unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/prices.csv data/volume.csv
+          git add data/prices.csv data/volume.csv data/factors.csv data/macro.csv 2>/dev/null || git add data/*.csv
           git commit -m "Refresh offline data snapshot ($(date -u +%Y-%m-%d))"
           # Someone may have pushed while the download ran: replay this commit on top and retry
           for i in 1 2 3; do
