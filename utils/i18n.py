@@ -1,21 +1,21 @@
-"""Interface language: English (default), Hindi, Kannada.
+"""Interface language: English (default) or Hindi.
 
 t("English text") returns the text in the chosen language, or the English text when there is no
 translation yet, so an untranslated string never breaks a page. Translations live in
-utils/translations/ as (English, Hindi, Kannada) rows. Numbers, company names, chart data and
+utils/translations/ as (English, Hindi) rows. Numbers, company names, chart data and
 news stay as they are.
 """
 from __future__ import annotations
 
 import streamlit as st
 
-LANGS = {"en": "English", "hi": "हिन्दी", "kn": "ಕನ್ನಡ"}
-_COL = {"hi": 1, "kn": 2}
+LANGS = {"en": "English", "hi": "हिन्दी"}
+_COL = {"hi": 1}
 
 
 def _build() -> dict:
     from utils.translations import ROWS
-    table = {"hi": {}, "kn": {}}
+    table = {"hi": {}}
     for row in ROWS:
         en = row[0]
         for code, i in _COL.items():

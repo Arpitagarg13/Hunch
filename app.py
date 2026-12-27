@@ -44,21 +44,22 @@ st.logo(_logo, size="large", icon_image=_icon)
 # ============================================================
 
 pages = {
-    _t("Explore"): [
+    # Beginners follow "Start here" top to bottom; the other groups go deeper.
+    _t("Start here"): [
         st.Page(home.render, title=_t("Home"), icon=":material/home:", url_path="home", default=True),
         st.Page(company.render, title=_t("Company Profile"), icon=":material/apartment:", url_path="company"),
-        st.Page(index_view.render, title=_t("Market Indices"), icon=":material/monitoring:", url_path="indices"),
         st.Page(what_if.render, title=_t("What If I Had Invested"), icon=":material/savings:", url_path="what-if"),
-    ],
-    _t("Analyse"): [
-        st.Page(risk_returns.render, title=_t("Risk & Returns"), icon=":material/balance:", url_path="risk"),
         st.Page(compare.render, title=_t("Compare Two Stocks"), icon=":material/compare_arrows:", url_path="compare"),
-        st.Page(portfolio.render, title=_t("Portfolio Builder"), icon=":material/pie_chart:", url_path="portfolio"),
-        st.Page(forecast.render, title=_t("Forecasts"), icon=":material/insights:", url_path="forecasts"),
-        st.Page(ardl.render, title=_t("Macro Impact"), icon=":material/public:", url_path="macro"),
-        st.Page(sectors.render, title=_t("Sector View"), icon=":material/category:", url_path="sectors"),
     ],
-    _t("Act"): [
+    _t("Go deeper"): [
+        st.Page(index_view.render, title=_t("Market Indices"), icon=":material/monitoring:", url_path="indices"),
+        st.Page(risk_returns.render, title=_t("Risk & Returns"), icon=":material/balance:", url_path="risk"),
+        st.Page(portfolio.render, title=_t("Portfolio Builder"), icon=":material/pie_chart:", url_path="portfolio"),
+        st.Page(sectors.render, title=_t("Sector View"), icon=":material/category:", url_path="sectors"),
+        st.Page(ardl.render, title=_t("Macro Impact"), icon=":material/public:", url_path="macro"),
+    ],
+    _t("Advanced labs"): [
+        st.Page(forecast.render, title=_t("Forecasts"), icon=":material/insights:", url_path="forecasts"),
         st.Page(algorithmic_trading.render, title=_t("Signal Lab"), icon=":material/candlestick_chart:", url_path="signals"),
         st.Page(backtester.render, title=_t("Rule Backtester"), icon=":material/science:", url_path="backtest"),
         st.Page(stock_ml.render, title=_t("ML Experiment"), icon=":material/smart_toy:", url_path="ml"),

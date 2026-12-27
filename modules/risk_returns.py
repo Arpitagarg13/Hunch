@@ -19,6 +19,9 @@ from utils.portfolio_engine import metrics_table
 from utils import factor_engine as fe
 from utils.research_data import IIMA_CITATION, load_factors
 
+# Saved results: the same inputs always give the same answer, so repeat visits and slider moves are instant.
+_regress = st.cache_data(show_spinner=False, max_entries=64)(fe.regress)
+
 
 def _risk_level(vol):
     return "🔴 High" if vol > 35 else ("🟠 Medium" if vol > 22 else "🟢 Low")
@@ -140,7 +143,7 @@ def _factor_section(rets: pd.DataFrame):
     if F.empty:
         empty_state("Factor data isn't available yet", "It is added by the daily data refresh.", "query_stats")
         return
-    res = fe.regress(rets, F)
+    res = _regress(rets, F)
     if res.empty:
         empty_state("Not enough overlapping days", "The factor data ends on " + f"{F.index.max():%d %b %Y}. "
                     "Pick a longer time period above.", "event")

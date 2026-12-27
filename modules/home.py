@@ -136,12 +136,35 @@ def hero(close: pd.DataFrame | None = None, S: dict | None = None):
     </div>""", unsafe_allow_html=True)
 
 
+START_STEPS = [   # (url_path, card title, what you learn there)
+    ("company", "Get to know a company", "What it does, its key numbers, price history and the latest news."),
+    ("what-if", "See what your money would be worth", "Pick a stock or mutual fund, an amount and a start date."),
+    ("compare", "Compare two stocks", "Which one did better — and is the gap real or just luck?"),
+]
+
+
+def start_here():
+    """Three-step path for first-time visitors, right under the logo."""
+    st.subheader(_t("New here? Start with these 3 steps"))
+    page_objs = st.session_state.get("_pages", {})
+    for i, (col, (target, title, text)) in enumerate(zip(st.columns(3), START_STEPS)):
+        # one equal-height card per step: title and text on top, the action pinned to the bottom
+        with col.container(key=f"guide_{i}"):
+            st.markdown(f"<div class='ss-step'>{i + 1}</div><div class='ss-guide-title'>{_t(title)}</div>"
+                        f"<div class='ss-guide-text'>{_t(text)}</div>", unsafe_allow_html=True)
+            if target in page_objs:
+                st.page_link(page_objs[target], label=_t("Open"), icon=":material/arrow_forward:")
+    st.caption(_t("Tip: change which stocks you follow in the Watchlist on the left. "
+                  "When you're ready, the pages under Go deeper and Advanced labs have more."))
+
+
 def render():
     slot = st.container()                 # hero sits on top, but needs the prices for its ticker tape
     close, volume = data_or_stop()
     S = stocks()
     with slot:
         hero(close, S)
+    start_here()
 
     # ---------- Today's prices ----------
     key_terms("home")
@@ -230,30 +253,4 @@ def render():
     race_chart(close, S)
     explain("home_race")
 
-    # ---------- Guide ----------
-    st.subheader(_t("How to use this app"))
-    g = st.columns(4)
-    guide = [
-        ("1 · Pick your stocks", "Use the <b>Watchlist</b> in the sidebar. We start with the Nifty heavyweights — add any NSE "
-                                 "company or pick a ready-made basket.", None, None),
-        ("2 · Learn about a company", "What it does, key numbers, price history, financial track record and the "
-                                      "latest news.", "company", "Company Profile"),
-        ("3 · Check risk & build a portfolio", "How risky each stock is and the best way to mix them.",
-         "portfolio", "Portfolio Builder"),
-        ("4 · See forecasts & insights", "Price and volatility forecasts, what classic trading rules say today and "
-                                         "an overall score.", "advice", "Learning Insights"),
-    ]
-    page_objs = st.session_state.get("_pages", {})
-    for i, (col, (h, t, target, label)) in enumerate(zip(g, guide)):
-        # one equal-height card per step: title and text on top, the action pinned to the bottom
-        with col.container(key=f"guide_{i}"):
-            num, title = h.split(" · ", 1)
-            title, t = _t(title), _t(t)
-            st.markdown(f"<div class='ss-step'>{num}</div><div class='ss-guide-title'>{title}</div>"
-                        f"<div class='ss-guide-text'>{t}</div>", unsafe_allow_html=True)
-            if target and target in page_objs:
-                st.page_link(page_objs[target], label=_t(label), icon=":material/arrow_forward:")
-            elif target is None:
-                st.markdown(f"<div class='ss-guide-hint'>{_t('Open the sidebar')}</div>",
-                            unsafe_allow_html=True)
     footer()

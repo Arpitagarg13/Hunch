@@ -16,6 +16,13 @@ from utils.config import EVENTS, MARKET_INDEX
 from utils.data import bank_prices, simple_returns, slice_window
 from utils import portfolio_engine as pe
 
+# Saved results: the same inputs always give the same answer, so repeat visits and slider moves are instant.
+_min_variance = st.cache_data(show_spinner=False, max_entries=64)(pe.min_variance)
+_max_sharpe = st.cache_data(show_spinner=False, max_entries=64)(pe.max_sharpe)
+_max_return_for_risk = st.cache_data(show_spinner=False, max_entries=64)(pe.max_return_for_risk)
+_efficient_frontier = st.cache_data(show_spinner=False, max_entries=64)(pe.efficient_frontier)
+_random_portfolios = st.cache_data(show_spinner=False, max_entries=64)(pe.random_portfolios)
+
 
 def pie(w, tickers, title, height=300):
     keep = [(t, x) for t, x in zip(tickers, w) if x > 0.005]
@@ -58,13 +65,13 @@ def render():
         max_w = 1 / len(tickers)
     mu, cov = rets.mean().values, rets.cov().values
 
-    w_min = pe.min_variance(mu, cov, max_w)
-    w_sharpe = pe.max_sharpe(mu, cov, rf, max_w)
+    w_min = _min_variance(mu, cov, max_w)
+    w_sharpe = _max_sharpe(mu, cov, rf, max_w)
     v_floor = float(np.ceil(pe.port_stats(w_min, mu, cov, rf)[1] * 100))
     with st.expander(_t("Advanced: target risk for the 'Highest return' portfolio"), icon=":material/tune:"):
         target_vol = st.slider(_t("Maximum yearly volatility (%)"), v_floor, max(80.0, v_floor + 5),
                                v_floor + 5, 0.5, key="pf_tvol") / 100
-    w_maxret = pe.max_return_for_risk(mu, cov, target_vol, max_w)
+    w_maxret = _max_return_for_risk(mu, cov, target_vol, max_w)
     w_eq = np.full(len(tickers), 1 / len(tickers))
 
     ports = {"Minimum Risk": w_min, "Maximum Sharpe": w_sharpe,
@@ -136,8 +143,8 @@ def render():
     download_csv(user_tab, "your_portfolio_comparison.csv")
 
     st.subheader(_t("The efficient frontier — the best possible risk–return trade-offs"))
-    rand, _ = pe.random_portfolios(mu, cov, rf, n_random)
-    ef = pe.efficient_frontier(mu, cov, 40, max_w)
+    rand, _ = _random_portfolios(mu, cov, rf, n_random)
+    ef = _efficient_frontier(mu, cov, 40, max_w)
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=rand["Volatility"] * 100, y=rand["Return"] * 100, mode="markers",
                              marker=dict(size=4, color=rand["Sharpe"], colorscale="Blues", showscale=True,

@@ -1,6 +1,6 @@
 """Hunch assistant: a free, rule-based helper (no AI service, no API key).
 
-It reads a short message in English, Hindi or Kannada and either answers it (glossary terms, how-to
+It reads a short message in English or Hindi and either answers it (glossary terms, how-to
 questions, a stock's latest price) or acts on the app: opens a page, adds / removes / compares stocks,
 loads a sector basket, or sets up the Portfolio Builder. respond() is pure logic; modules/chat.py
 draws the chat window and applies the actions.
@@ -27,89 +27,81 @@ class Reply:
 
 
 # ----------------------------------------------------------------------------
-# Vocabulary (lower case; Hindi and Kannada words included)
+# Vocabulary (lower case; Hindi words included)
 # ----------------------------------------------------------------------------
 PAGES = {   # url_path: (English title, words that point to it)
-    "home": ("Home", ["home", "home page", "main page", "होम", "मुख्य पेज", "ಮುಖಪುಟ", "ಹೋಮ್"]),
-    "company": ("Company Profile", ["company profile", "profile", "company page", "कंपनी प्रोफाइल", "ಕಂಪನಿ ಪ್ರೊಫೈಲ್"]),
+    "home": ("Home", ["home", "home page", "main page", "होम", "मुख्य पेज"]),
+    "company": ("Company Profile", ["company profile", "profile", "company page", "कंपनी प्रोफाइल"]),
     "indices": ("Market Indices", ["market indices", "indices", "index page", "nifty 50 page", "market today", "nifty", "nifty 50",
-                                   "bank nifty", "nifty bank", "index", "निफ्टी", "ನಿಫ್ಟಿ",
-                                   "सूचकांक", "ಸೂಚ್ಯಂಕ", "ಮಾರುಕಟ್ಟೆ ಸೂಚ್ಯಂಕ"]),
+                                   "bank nifty", "nifty bank", "index", "निफ्टी",
+                                   "सूचकांक"]),
     "what-if": ("What If I Had Invested", ["what if", "invested", "sip calculator", "calculator", "lump sum",
-                                           "अगर मैंने", "निवेश किया होता", "ಹೂಡಿಕೆ ಮಾಡಿದ್ದರೆ", "ಕ್ಯಾಲ್ಕುಲೇಟರ್"]),
+                                           "अगर मैंने", "निवेश किया होता"]),
     "compare": ("Compare Two Stocks", ["compare two stocks", "compare page", "head to head", "two stocks",
-                                       "दो शेयरों की तुलना", "ಎರಡು ಷೇರುಗಳ ಹೋಲಿಕೆ"]),
-    "risk": ("Risk & Returns", ["risk and returns", "risk & returns", "risk page", "returns page", "जोखिम और रिटर्न",
-                                "ಅಪಾಯ ಮತ್ತು ಆದಾಯ"]),
-    "portfolio": ("Portfolio Builder", ["portfolio builder", "portfolio", "पोर्टफोलियो", "ಪೋರ್ಟ್‌ಫೋಲಿಯೊ", "ಪೋರ್ಟ್ಫೋಲಿಯೋ"]),
-    "forecasts": ("Forecasts", ["forecast", "forecasts", "future price", "price prediction", "पूर्वानुमान",
-                                "ಮುನ್ಸೂಚನೆ"]),
-    "macro": ("Macro Impact", ["macro", "macro impact", "interest rate", "crude oil", "inflation", "मैक्रो",
-                               "ಸ್ಥೂಲ"]),
-    "sectors": ("Sector View", ["sector view", "sector page", "sectors", "सेक्टर", "ವಲಯ ನೋಟ"]),
-    "signals": ("Signal Lab", ["signal lab", "trading signals", "signals", "signal", "buy sell signal", "सिग्नल",
-                                    "ಟ್ರೇಡಿಂಗ್ ಸಂಕೇತ", "ಸಂಕೇತ"]),
+                                       "दो शेयरों की तुलना"]),
+    "risk": ("Risk & Returns", ["risk and returns", "risk & returns", "risk page", "returns page", "जोखिम और रिटर्न"]),
+    "portfolio": ("Portfolio Builder", ["portfolio builder", "portfolio", "पोर्टफोलियो"]),
+    "forecasts": ("Forecasts", ["forecast", "forecasts", "future price", "price prediction", "पूर्वानुमान"]),
+    "macro": ("Macro Impact", ["macro", "macro impact", "interest rate", "crude oil", "inflation", "मैक्रो"]),
+    "sectors": ("Sector View", ["sector view", "sector page", "sectors", "सेक्टर"]),
+    "signals": ("Signal Lab", ["signal lab", "trading signals", "signals", "signal", "buy sell signal", "सिग्नल"]),
     "backtest": ("Rule Backtester", ["backtester", "backtest", "my own rule", "test a rule", "test my rule",
-                                     "बैकटेस्ट", "ಬ್ಯಾಕ್‌ಟೆಸ್ಟ್"]),
+                                     "बैकटेस्ट"]),
     "ml": ("ML Experiment", ["ml experiment", "experiment", "ml predictor", "machine learning", "ml", "ai prediction", "predictor",
-                            "मशीन लर्निंग", "ಯಂತ್ರ ಕಲಿಕೆ"]),
-    "advice": ("Learning Insights", ["learning insights", "insights", "investor advice", "advice", "should i buy", "recommendation", "सलाह",
-                                   "ಸಲಹೆ"]),
-    "about": ("About Us", ["about us", "team", "who built", "who made", "टीम", "हमारे बारे में", "ನಮ್ಮ ಬಗ್ಗೆ", "ತಂಡ"]),
+                            "मशीन लर्निंग"]),
+    "advice": ("Learning Insights", ["learning insights", "insights", "investor advice", "advice", "should i buy", "recommendation", "सलाह"]),
+    "about": ("About Us", ["about us", "team", "who built", "who made", "टीम", "हमारे बारे में"]),
 }
 
 OPEN = ["open", "go to", "goto", "show me the", "take me", "navigate", "visit", "switch to", "page",
-        "खोलो", "खोलें", "दिखाओ", "ले चलो", "ತೆರೆ", "ತೋರಿಸು", "ಹೋಗು"]
-ADD = ["add", "include", "put", "जोड़ो", "जोड़ें", "जोड़", "शामिल", "ಸೇರಿಸು", "ಸೇರಿಸಿ"]
-REMOVE = ["remove", "delete", "drop", "take out", "हटाओ", "हटाएं", "हटा", "निकालो", "ತೆಗೆ", "ತೆಗೆದುಹಾಕು"]
-COMPARE = ["compare", " vs ", "versus", "तुलना", "ಹೋಲಿಸು", "ಹೋಲಿಕೆ"]
-BUILD = ["build", "make", "create", "suggest", "design", "construct", "बनाओ", "बनाएं", "बना", "ಮಾಡು", "ರಚಿಸು",
-         "ಮಾಡಿ"]
-PORTFOLIO = ["portfolio", "पोर्टफोलियो", "ಪೋರ್ಟ್‌ಫೋಲಿಯೊ", "ಪೋರ್ಟ್ಫೋಲಿಯೋ", "mix of", "allocation"]
+        "खोलो", "खोलें", "दिखाओ", "ले चलो"]
+ADD = ["add", "include", "put", "जोड़ो", "जोड़ें", "जोड़", "शामिल"]
+REMOVE = ["remove", "delete", "drop", "take out", "हटाओ", "हटाएं", "हटा", "निकालो"]
+COMPARE = ["compare", " vs ", "versus", "तुलना"]
+BUILD = ["build", "make", "create", "suggest", "design", "construct", "बनाओ", "बनाएं", "बना"]
+PORTFOLIO = ["portfolio", "पोर्टफोलियो", "mix of", "allocation"]
 DEFINE = ["what is", "what's", "whats", "what are", "meaning", "define", "explain", "means", "क्या है",
-          "क्या होता", "मतलब", "अर्थ", "ಏನು", "ಅರ್ಥ"]
+          "क्या होता", "मतलब", "अर्थ"]
 PICK = ["help me pick", "help me choose", "which stocks", "which stock", "suggest stocks", "suggest some",
         "recommend stocks", "good stocks", "best stocks", "pick stocks", "choose stocks", "select stocks",
-        "कौन से शेयर", "कौनसे शेयर", "शेयर चुन", "ಯಾವ ಷೇರು", "ಷೇರು ಆಯ್ಕೆ"]
-PRICE = ["price of", "price", "share price", "how is", "how's", "doing", "trading at", "भाव", "कीमत", "दाम",
-         "ಬೆಲೆ"]
-ABOUT_CO = ["tell me about", "about", "details", "profile of", "info on", "information", "के बारे में",
-            "ಬಗ್ಗೆ ಹೇಳು", "ಬಗ್ಗೆ"]
-GREET = ["hi", "hello", "hey", "namaste", "नमस्ते", "ನಮಸ್ಕಾರ", "good morning", "good evening", "hii"]
-THANKS = ["thanks", "thank you", "thx", "धन्यवाद", "शुक्रिया", "ಧನ್ಯವಾದ"]
+        "कौन से शेयर", "कौनसे शेयर", "शेयर चुन"]
+PRICE = ["price of", "price", "share price", "how is", "how's", "doing", "trading at", "भाव", "कीमत", "दाम"]
+ABOUT_CO = ["tell me about", "about", "details", "profile of", "info on", "information", "के बारे में"]
+GREET = ["hi", "hello", "hey", "namaste", "नमस्ते", "good morning", "good evening", "hii"]
+THANKS = ["thanks", "thank you", "thx", "धन्यवाद", "शुक्रिया"]
 LOW_RISK = ["low risk", "low-risk", "safe", "safest", "conservative", "minimum risk", "stable", "कम जोखिम",
-            "सुरक्षित", "ಕಡಿಮೆ ಅಪಾಯ", "ಸುರಕ್ಷಿತ"]
-BALANCED = ["balanced", "best", "sharpe", "risk-reward", "risk reward", "optimal", "संतुलित", "ಸಮತೋಲಿತ"]
-EQUAL = ["equal", "equally", "same amount", "बराबर", "ಸಮಾನ"]
-DIVERSIFY = ["diversified", "diversify", "spread", "विविध", "ವೈವಿಧ್ಯ"]
+            "सुरक्षित"]
+BALANCED = ["balanced", "best", "sharpe", "risk-reward", "risk reward", "optimal", "संतुलित"]
+EQUAL = ["equal", "equally", "same amount", "बराबर"]
+DIVERSIFY = ["diversified", "diversify", "spread", "विविध"]
 
 # Sector words -> basket in PRESETS
 SECTORS = [
-    (["psu bank", "public sector bank", "government bank", "sarkari bank", "सरकारी बैंक", "ಸರ್ಕಾರಿ ಬ್ಯಾಂಕ್"], "Banks · Public sector"),
+    (["psu bank", "public sector bank", "government bank", "sarkari bank", "सरकारी बैंक"], "Banks · Public sector"),
     (["small finance bank"], "Banks · Small finance"),
     (["mid size bank", "midsize bank", "mid-size bank"], "Banks · Mid-size private"),
-    (["bank", "banks", "banking", "बैंक", "ಬ್ಯಾಂಕ್"], "Banks · Large private"),
+    (["bank", "banks", "banking", "बैंक"], "Banks · Large private"),
     (["nbfc", "nbfcs", "lending", "finance company", "finance companies"], "Finance · NBFCs"),
-    (["insurance", "insurer", "बीमा", "ವಿಮೆ"], "Finance · Insurance"),
+    (["insurance", "insurer", "बीमा"], "Finance · Insurance"),
     (["exchange", "amc", "broker"], "Finance · Exchanges & AMCs"),
     (["mid cap it", "midcap it", "it mid"], "IT · Mid caps"),
-    (["it stock", "it stocks", "it sector", "it company", "it companies", "it shares", "tech", "tech stocks", "software", "आईटी", "ಐಟಿ", "ತಂತ್ರಜ್ಞಾನ"], "IT · Large caps"),
+    (["it stock", "it stocks", "it sector", "it company", "it companies", "it shares", "tech", "tech stocks", "software", "आईटी"], "IT · Large caps"),
     (["internet", "new age", "new-age", "startup"], "Internet & new-age"),
-    (["telecom", "टेलीकॉम", "ಟೆಲಿಕಾಂ"], "Telecom"),
-    (["fmcg", "consumer goods", "daily use", "एफएमसीजी", "ಎಫ್‌ಎಂಸಿಜಿ"], "FMCG · Large caps"),
+    (["telecom", "टेलीकॉम"], "Telecom"),
+    (["fmcg", "consumer goods", "daily use", "एफएमसीजी"], "FMCG · Large caps"),
     (["durable", "electronics", "appliance"], "Consumer durables"),
     (["retail", "lifestyle", "fashion"], "Retail & lifestyle"),
-    (["pharma", "medicine", "drug", "फार्मा", "दवा", "ಫಾರ್ಮಾ", "ಔಷಧ"], "Pharma · Large caps"),
-    (["hospital", "healthcare", "diagnostic", "अस्पताल", "ಆಸ್ಪತ್ರೆ"], "Hospitals & diagnostics"),
+    (["pharma", "medicine", "drug", "फार्मा", "दवा"], "Pharma · Large caps"),
+    (["hospital", "healthcare", "diagnostic", "अस्पताल"], "Hospitals & diagnostics"),
     (["auto component", "auto parts", "tyre"], "Auto · Components"),
-    (["auto", "car", "vehicle", "ऑटो", "गाड़ी", "ಆಟೋ", "ವಾಹನ"], "Auto · Vehicle makers"),
-    (["defence", "defense", "capital goods", "engineering", "रक्षा", "ರಕ್ಷಣಾ"], "Capital goods & defence"),
-    (["real estate", "realty", "property", "housing", "रियल एस्टेट", "ರಿಯಲ್ ಎಸ್ಟೇಟ್"], "Real estate · Large caps"),
-    (["cement", "सीमेंट", "ಸಿಮೆಂಟ್"], "Cement"),
-    (["metal", "steel", "mining", "धातु", "स्टील", "ಲೋಹ", "ಉಕ್ಕು"], "Metals & mining"),
-    (["chemical", "केमिकल", "ರಾಸಾಯನಿಕ"], "Chemicals"),
-    (["oil", "gas", "energy", "petrol", "तेल", "ತೈಲ"], "Oil & gas"),
-    (["power", "electricity", "utilities", "बिजली", "ವಿದ್ಯುತ್"], "Power & utilities"),
+    (["auto", "car", "vehicle", "ऑटो", "गाड़ी"], "Auto · Vehicle makers"),
+    (["defence", "defense", "capital goods", "engineering", "रक्षा"], "Capital goods & defence"),
+    (["real estate", "realty", "property", "housing", "रियल एस्टेट"], "Real estate · Large caps"),
+    (["cement", "सीमेंट"], "Cement"),
+    (["metal", "steel", "mining", "धातु", "स्टील"], "Metals & mining"),
+    (["chemical", "केमिकल"], "Chemicals"),
+    (["oil", "gas", "energy", "petrol", "तेल"], "Oil & gas"),
+    (["power", "electricity", "utilities", "बिजली"], "Power & utilities"),
 ]
 
 # Example mixes for "help me pick" (for exploring, not advice)
@@ -138,14 +130,11 @@ ALIASES = {
     "adani power": "ADANIPOWER.NS", "ongc": "ONGC.NS", "ntpc": "NTPC.NS", "dmart": "DMART.NS", "trent": "TRENT.NS",
     "hal": "HAL.NS", "bel": "BEL.NS", "irctc": "IRCTC.NS", "lic": "LICI.NS", "dlf": "DLF.NS",
     "एचडीएफसी": "HDFCBANK.NS", "आईसीआईसीआई": "ICICIBANK.NS", "इन्फोसिस": "INFY.NS", "रिलायंस": "RELIANCE.NS",
-    "टीसीएस": "TCS.NS", "ಇನ್ಫೋಸಿಸ್": "INFY.NS", "ರಿಲಯನ್ಸ್": "RELIANCE.NS", "ಟಿಸಿಎಸ್": "TCS.NS",
+    "टीसीएस": "TCS.NS",
     # spellings speech recognition tends to produce
     "इंफोसिस": "INFY.NS", "विप्रो": "WIPRO.NS", "एसबीआई": "SBIN.NS", "स्टेट बैंक": "SBIN.NS", "कोटक": "KOTAKBANK.NS",
     "एक्सिस बैंक": "AXISBANK.NS", "आईसीआईसीआई बैंक": "ICICIBANK.NS", "एचसीएल": "HCLTECH.NS", "टेक महिंद्रा": "TECHM.NS",
     "एयरटेल": "BHARTIARTL.NS", "आईटीसी": "ITC.NS", "मारुति": "MARUTI.NS", "टाटा मोटर्स": "TATAMOTORS.NS",
-    "ವಿಪ್ರೋ": "WIPRO.NS", "ವಿಪ್ರೊ": "WIPRO.NS", "ಎಸ್‌ಬಿಐ": "SBIN.NS", "ಎಸ್ಬಿಐ": "SBIN.NS", "ಕೋಟಕ್": "KOTAKBANK.NS",
-    "ಆಕ್ಸಿಸ್ ಬ್ಯಾಂಕ್": "AXISBANK.NS", "ಎಚ್‌ಡಿಎಫ್‌ಸಿ": "HDFCBANK.NS", "ಎಚ್ಡಿಎಫ್ಸಿ": "HDFCBANK.NS", "ಐಸಿಐಸಿಐ": "ICICIBANK.NS",
-    "ಎಚ್‌ಸಿಎಲ್": "HCLTECH.NS", "ಏರ್‌ಟೆಲ್": "BHARTIARTL.NS", "ಐಟಿಸಿ": "ITC.NS", "ಮಾರುತಿ": "MARUTI.NS",
 }
 # Symbols that are also everyday words: only matched when typed in capitals
 _WORDY = {"OIL", "IDEA", "NH", "LT", "BEL", "ACC", "UBL", "CUB", "SAIL", "HAL", "BSE", "MCX", "GAIL", "UPL", "VBL",
@@ -166,40 +155,39 @@ GLOSS_ALIASES = {
     "sector index": "Sector index", "volatility": "Volatility", "annualised return": "Annualised return",
     "annualized return": "Annualised return", "return": "Return", "returns": "Return",
     "शार्प": "Sharpe ratio", "अस्थिरता": "Volatility", "बीटा": "Beta", "लाभांश": "Dividend yield",
-    "एसआईपी": "SIP", "ಎಸ್‌ಐಪಿ": "SIP", "ಲಾಭಾಂಶ": "Dividend yield", "ಏರಿಳಿತ": "Volatility",
+    "एसआईपी": "SIP",
 }
 
 FAQ = [   # (trigger words, English answer)
-    (["how many stock", "maximum stock", "max stock", "limit", "कितने शेयर", "ಎಷ್ಟು ಷೇರು"],
+    (["how many stock", "maximum stock", "max stock", "limit", "कितने शेयर"],
      "You can compare 2 to 8 stocks at a time. Pick them in the Watchlist card in the sidebar, or ask me, e.g. *add TCS*."),
-    (["how do i add", "how to add", "add a stock", "search stock", "शेयर कैसे जोड़", "ಷೇರು ಹೇಗೆ ಸೇರಿಸ"],
+    (["how do i add", "how to add", "add a stock", "search stock", "शेयर कैसे जोड़"],
      "Type a company in the Watchlist card (sidebar), pick a ready-made basket, or use **Add any NSE stock** for "
      "anything else. Or just tell me: *add Infosys and Wipro*."),
-    (["offline", "no internet", "saved data", "ऑफलाइन", "ಆಫ್‌ಲೈನ್"],
+    (["offline", "no internet", "saved data", "ऑफलाइन"],
      "**Offline mode** (Settings, bottom of the sidebar) uses the saved price snapshot instead of downloading live "
      "prices. The snapshot is refreshed automatically every weekday evening."),
     (["data source", "where does the data", "where is the data", "source of data", "yahoo",
-      "डेटा कहाँ", "ಡೇಟಾ ಎಲ್ಲಿಂದ"],
+      "डेटा कहाँ"],
      "Prices, company details, financial statements and news all come from Yahoo Finance."),
-    (["is this advice", "investment advice", "can i trust", "guarantee", "should i invest", "निवेश सलाह",
-      "ಹೂಡಿಕೆ ಸಲಹೆ"],
+    (["is this advice", "investment advice", "can i trust", "guarantee", "should i invest", "निवेश सलाह"],
      "Hunch is an educational project. Its numbers describe the past and models can be wrong, so treat them as "
      "a starting point for your own research, not as advice."),
-    (["download", "pdf", "report", "csv", "excel", "डाउनलोड", "ಡೌನ್‌ಲೋಡ್"],
+    (["download", "pdf", "report", "csv", "excel", "डाउनलोड"],
      "Use **Download PDF report** on Home (your watchlist) or Company Profile (one company). Tables have a "
      "**Download as CSV** button too."),
-    (["share", "send link", "whatsapp", "शेयर करें", "लिंक", "ಹಂಚಿ"],
+    (["share", "send link", "whatsapp", "शेयर करें", "लिंक"],
      "Open **Share** in the sidebar: it gives a link that reopens this page with the same stocks, plus WhatsApp, "
      "LinkedIn, X and email buttons."),
-    (["theme", "dark mode", "colour", "color", "थीम", "ಥೀಮ್"],
+    (["theme", "dark mode", "colour", "color", "थीम"],
      "Change the colour theme in **Settings** (bottom of the sidebar). Dark mode follows your device, or switch it "
      "from the ⋮ menu (top right) → Settings."),
-    (["language", "hindi", "kannada", "english", "भाषा", "ಭಾಷೆ"],
-     "Switch between English, हिन्दी and ಕನ್ನಡ with the buttons at the top of the sidebar."),
-    (["explain chart", "how to read", "understand chart", "चार्ट कैसे", "ಚಾರ್ಟ್ ಹೇಗೆ"],
+    (["language", "hindi", "english", "भाषा"],
+     "Switch between English and हिन्दी with the buttons at the top of the sidebar."),
+    (["explain chart", "how to read", "understand chart", "चार्ट कैसे"],
      "Turn on **Explain charts** in Settings: a short note appears under every chart saying what it shows and how "
      "to read it. Each page also has a **Key terms** button."),
-    (["refresh", "update the data", "updated", "how often", "अपडेट", "ಅಪ್‌ಡೇಟ್"],
+    (["refresh", "update the data", "updated", "how often", "अपडेट"],
      "While the market is open, prices refresh every 15 minutes. Use **Refresh market data** in Settings to "
      "fetch them right now."),
 ]
@@ -220,7 +208,7 @@ def _has(text: str, words) -> bool:
         if re.fullmatch(r"[a-z0-9 &'/-]+", w):        # latin: match whole words
             if re.search(r"(?<![a-z0-9])" + re.escape(w.strip()) + r"(?![a-z0-9])", text):
                 return True
-        elif w in text:                               # Hindi / Kannada: plain substring
+        elif w in text:                               # Hindi: plain substring
             return True
     return False
 
@@ -293,7 +281,7 @@ def find_sector(text: str) -> str | None:
 def find_term(text: str) -> str | None:
     from utils.i18n import table
     names = {k.lower(): k for k in GLOSSARY}
-    for code in ("hi", "kn"):                       # translated term names
+    for code in ("hi",):                       # translated term names
         for k in GLOSSARY:
             tr = table()[code].get(k)
             if tr:
@@ -337,35 +325,30 @@ METRIC_WORDS = {
     "avgprice": ["average price", "average prices", "avg price", "avg prices", "mean price", "mean prices",
                  "average share price", "average share prices", "average stock price", "average stock prices",
                  "average closing price", "average closing prices", "average cost", "औसत भाव", "औसत कीमत",
-                 "औसत दाम", "ಸರಾಸರಿ ಬೆಲೆ"],
-    "sharpe": ["sharpe", "शार्प", "ಶಾರ್ಪ್"],
-    "beta": ["beta", "बीटा", "ಬೀಟಾ"],
-    "drawdown": ["drawdown", "draw down", "worst fall", "biggest fall", "biggest drop", "max fall", "गिरावट",
-                 "ಕುಸಿತ"],
-    "volatility": ["volatility", "volatile", "risky", "riskiest", "how risky", "risk", "अस्थिरता", "जोखिम",
-                   "ಏರಿಳಿತ", "ಅಪಾಯ"],
+                 "औसत दाम"],
+    "sharpe": ["sharpe", "शार्प"],
+    "beta": ["beta", "बीटा"],
+    "drawdown": ["drawdown", "draw down", "worst fall", "biggest fall", "biggest drop", "max fall", "गिरावट"],
+    "volatility": ["volatility", "volatile", "risky", "riskiest", "how risky", "risk", "अस्थिरता", "जोखिम"],
     "return": ["return", "returns", "gain", "gains", "growth", "grown", "grew", "performance", "performed", "perform",
-               "earned", "profit", "रिटर्न", "मुनाफ़ा", "मुनाफा", "लाभ", "कमाई", "बढ़त", "ಆದಾಯ", "ರಿಟರ್ನ್", "ಲಾಭ",
-               "ಗಳಿಕೆ"],
+               "earned", "profit", "रिटर्न", "मुनाफ़ा", "मुनाफा", "लाभ", "कमाई", "बढ़त"],
 }
-DAILY = ["daily", "per day", "a day", "each day", "रोज़", "रोज", "दैनिक", "ದೈನಂದಿನ", "ಪ್ರತಿದಿನ"]
+DAILY = ["daily", "per day", "a day", "each day", "रोज़", "रोज", "दैनिक"]
 CALC_CUES = ["average", "avg", "mean", "calculate", "compute", "how much", "what was", "what's the", "what is the",
              "tell me the", "show me the", "give me the", "my", "watchlist", "these", "each", "all", "best", "worst",
              "highest", "lowest", "top", "most", "least", "over", "last", "past", "this year", "since", "ytd",
-             "which", "औसत", "कितना", "कितनी", "कितने", "मेरे", "मेरी", "सबसे", "पिछले", "इस साल", "ಸರಾಸರಿ", "ಎಷ್ಟು",
-             "ನನ್ನ", "ಅತ್ಯುತ್ತಮ", "ಕಳೆದ", "ಯಾವ"]
+             "which", "औसत", "कितना", "कितनी", "कितने", "मेरे", "मेरी", "सबसे", "पिछले", "इस साल"]
 _NUM = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "ten": 10,
-        "एक": 1, "दो": 2, "तीन": 3, "पाँच": 5, "पांच": 5, "छह": 6, "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ಐದು": 5,
-        "ಆರು": 6}
-_UNITS = [(r"days?|दिन|ದಿನ\S*", 1 / 365.25), (r"weeks?|हफ़्ते|हफ्ते|सप्ताह|ವಾರ\S*", 7 / 365.25),
-          (r"months?|महीन\S*|ತಿಂಗಳ\S*", 1 / 12), (r"years?|yrs?|साल|वर्ष\S*|ವರ್ಷ\S*", 1.0)]
+        "एक": 1, "दो": 2, "तीन": 3, "पाँच": 5, "पांच": 5, "छह": 6}
+_UNITS = [(r"days?|दिन", 1 / 365.25), (r"weeks?|हफ़्ते|हफ्ते|सप्ताह", 7 / 365.25),
+          (r"months?|महीन\S*", 1 / 12), (r"years?|yrs?|साल|वर्ष\S*", 1.0)]
 
 
 def parse_period(text: str):
     """(years, English label) from 'last 6 months', '5 years', 'this year'...; years None = whole history."""
-    if _has(text, ["this year", "ytd", "year to date", "इस साल", "ಈ ವರ್ಷ"]):
+    if _has(text, ["this year", "ytd", "year to date", "इस साल"]):
         return "ytd", "This year so far", None
-    if _has(text, ["all time", "full history", "whole history", "since 2021", "full sample", "पूरा", "ಪೂರ್ಣ"]):
+    if _has(text, ["all time", "full history", "whole history", "since 2021", "full sample", "पूरा"]):
         return None, "Full history (since Jan-2021)", None
     num = r"(\d+(?:\.\d+)?|" + "|".join(map(re.escape, _NUM)) + r")"
     for unit, scale in _UNITS:
@@ -374,9 +357,9 @@ def parse_period(text: str):
             n = float(m.group(1)) if m.group(1)[0].isdigit() else _NUM[m.group(1)]
             word = {1 / 365.25: "day", 7 / 365.25: "week", 1 / 12: "month", 1.0: "year"}[scale]
             return n * scale, "Last {n} " + word + ("s" if n != 1 else ""), n
-    if re.search(r"(?<![a-z])(year|yearly|annual)(?![a-z])|साल|ವರ್ಷ", text):
+    if re.search(r"(?<![a-z])(year|yearly|annual)(?![a-z])|साल", text):
         return 1.0, "Last {n} year", 1
-    if re.search(r"(?<![a-z])month(?![a-z])|महीने|ತಿಂಗಳ", text):
+    if re.search(r"(?<![a-z])month(?![a-z])|महीने", text):
         return 1 / 12, "Last {n} month", 1
     return 1.0, "Last {n} year", 1
 
@@ -388,13 +371,13 @@ def parse_calc(text: str, stocks: list, sector: str | None, term: str | None):
         metric = "return"                       # "average price returns" asks about returns
     if metric is None:
         return None
-    has_period = bool(re.search(r"\d", text)) or _has(text, ["this year", "ytd", "all time", "इस साल", "ಈ ವರ್ಷ"])
+    has_period = bool(re.search(r"\d", text)) or _has(text, ["this year", "ytd", "all time", "इस साल"])
     cue = _has(text, CALC_CUES) or has_period or stocks or sector
     if not cue:
         return None
     # "what is volatility?" with nothing else is a definition, not a calculation
     if term and not (stocks or sector or has_period or _has(text, ["my", "average", "avg", "mean", "calculate",
-                                                                    "watchlist", "मेरे", "औसत", "ನನ್ನ", "ಸರಾಸರಿ"])):
+                                                                    "watchlist", "मेरे", "औसत"])):
         return None
     years, label, n = parse_period(text)
     tickers = list(stocks) or (list(PRESETS[sector]) if sector else None)
@@ -421,7 +404,7 @@ def respond(message: str, current: list) -> Reply:
         return Reply(t("You're welcome! Anything else?"), chips=DEFAULT_CHIPS)
     if _has(text, GREET) and len(text) < 25 and not (stocks or sector or page):
         return welcome()
-    if _has(text, ["what can you do", "help", "मदद", "ಸಹಾಯ"]) and not (stocks or sector or term or _has(text, PICK)) \
+    if _has(text, ["what can you do", "help", "मदद"]) and not (stocks or sector or term or _has(text, PICK)) \
             and len(text) < 40:
         return Reply(t("Here is what I can do:\n\n- **Open a page**: *open Forecasts*\n- **Pick stocks**: *add Infosys*, "
                        "*remove Axis Bank*, *show pharma stocks*\n- **Compare**: *compare TCS vs Infosys*\n- **Build a "
@@ -457,10 +440,10 @@ def respond(message: str, current: list) -> Reply:
                      chips=["Make it low risk", "Split equally", "Open Risk & Returns"])
 
     # --- follow-ups on the portfolio page ---
-    if _has(text, ["make it low risk", "lower risk", "less risk", "कम जोखिम वाला", "ಅಪಾಯ ಕಡಿಮೆ"]):
+    if _has(text, ["make it low risk", "lower risk", "less risk", "कम जोखिम वाला"]):
         return Reply(t("Switched the Portfolio Builder to the **Safest mix**."), goto="portfolio",
                      state={"pf_sel": "Minimum Risk"})
-    if _has(text, ["split equally", "equal weight", "बराबर बाँटो", "ಸಮಾನವಾಗಿ ಹಂಚು"]):
+    if _has(text, ["split equally", "equal weight", "बराबर बाँटो"]):
         return Reply(t("Switched the Portfolio Builder to the **Equal split**."), goto="portfolio",
                      state={"pf_sel": "Equal Weight"})
 
@@ -510,7 +493,7 @@ def respond(message: str, current: list) -> Reply:
         return Reply(msg, stocks=current + added, chips=["Build a portfolio with these", "Open Risk & Returns"])
 
     # --- help choosing ---
-    if _has(text, PICK) or (_has(text, ["suggest", "recommend", "सुझाव", "ಸೂಚಿಸು"]) and not term):
+    if _has(text, PICK) or (_has(text, ["suggest", "recommend", "सुझाव"]) and not term):
         if sector:
             basket = list(PRESETS[sector])[:MAX_STOCKS]
             return Reply(tf("Here are **{basket}**: {names}. I've loaded them into your watchlist.",
@@ -559,7 +542,7 @@ def respond(message: str, current: list) -> Reply:
         state = {}
         if page == "company" and stocks:
             state["goto_company"] = stocks[0]
-        if page == "indices" and _has(text, ["bank nifty", "nifty bank", "बैंक निफ्टी", "ಬ್ಯಾಂಕ್ ನಿಫ್ಟಿ"]):
+        if page == "indices" and _has(text, ["bank nifty", "nifty bank", "बैंक निफ्टी"]):
             state["goto_index"] = "^NSEBANK"
         if state.get("goto_company"):
             return Reply(tf("Opening the company profile of **{name}**.", name=_names([state["goto_company"]])),

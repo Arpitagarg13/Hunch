@@ -77,6 +77,14 @@ streamlit run app.py
 
 Deploy free on [Streamlit Community Cloud](https://share.streamlit.io): **Create app** → this repository → branch `main` → main file `app.py`.
 
+Two GitHub Actions keep the live app fresh:
+
+- **Refresh offline data snapshot** (`.github/workflows/refresh-data.yml`) saves the latest prices, factors and
+  economy data every weekday evening.
+- **Keep the app awake** (`.github/workflows/keep-awake.yml`) opens the app every 6 hours, and again after each
+  data refresh, with `tools/keep_awake.py`. Free Streamlit apps sleep after about 12 hours without visitors; this
+  wakes the app if needed and opens the slow pages once, so visitors don't wait.
+
 ---
 
 ## 🗂️ Repository structure
@@ -100,6 +108,7 @@ data/                      ← daily price snapshot (backup when Yahoo Finance i
 ml/                        ← German Credit: Logistic Regression vs Decision Tree vs Random Forest
 class_work/                ← earlier class exercises (algo trading, portfolio optimisation)
 fetch_data.py              ← refresh the saved price snapshot
+tools/keep_awake.py        ← visits the live app so it never sleeps (run by GitHub Actions)
 ```
 
 ---
@@ -108,6 +117,9 @@ fetch_data.py              ← refresh the saved price snapshot
 
 - **Yahoo Finance** (via `yfinance`) — daily prices, company details, financial statements, news
 - **Market factors** — Nifty 50, Nifty Bank, USD/INR, Brent crude, India VIX
+- **Fama-French factors for India** — IIM Ahmedabad data library (Agarwalla, Jacob & Varma, 2013)
+- **Interest rates and inflation** — OECD Key Economic Indicators for India
+- **Mutual fund NAVs** — AMFI, through the free [mfapi.in](https://www.mfapi.in) service
 
 ## 📚 References
 

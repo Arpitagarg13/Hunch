@@ -8,7 +8,7 @@ from __future__ import annotations
 import io
 
 # interface language -> recognizer language
-SPEECH_LANG = {"en": "en-IN", "hi": "hi-IN", "kn": "kn-IN"}
+SPEECH_LANG = {"en": "en-IN", "hi": "hi-IN"}
 
 
 def transcribe(wav: bytes, lang: str = "en") -> str | None:

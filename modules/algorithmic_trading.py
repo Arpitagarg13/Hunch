@@ -16,6 +16,10 @@ from modules.common import (learning_notice, explain, BANK_COLORS, data_or_stop,
 from utils.data import slice_window
 from utils import algo_engine as ae
 
+# Saved results: the same inputs always give the same answer, so repeat visits and slider moves are instant.
+_evaluate_all = st.cache_data(show_spinner=False, max_entries=64)(ae.evaluate_all)
+_out_of_sample = st.cache_data(show_spinner=False, max_entries=64)(ae.out_of_sample)
+
 
 def render():
     header("Signal Lab",
@@ -55,7 +59,7 @@ def render():
     for t in BANKS:
         px = close[t].loc[warm:].dropna()
         vol = volume[t].loc[warm:] if t in volume else None
-        ind, pos, curves, table = ae.evaluate_all(px, vol, rf, cost, **params)
+        ind, pos, curves, table = _evaluate_all(px, vol, rf, cost, **params)
         # restrict evaluation to the chosen window
         curves = {k: v.loc[start:] for k, v in curves.items()}
         table = pd.DataFrame({k: ae.performance(v["strategy"], v["position"], rf) for k, v in curves.items()}).T
@@ -179,7 +183,7 @@ def render():
                           key="oos_split")
     oos_rows, oos_sleeves, oos_bh = [], {}, {}
     for t in BANKS:
-        o = ae.out_of_sample(close[t].dropna(), volume[t] if t in volume else None, rf, split, cost, **params)
+        o = _out_of_sample(close[t].dropna(), volume[t] if t in volume else None, rf, split, cost, **params)
         c = o["chosen"]
         tr, te = o["train"], o["test"]
         bh = te.loc["Buy & Hold (benchmark)"]

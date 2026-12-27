@@ -1,0 +1,42 @@
+# Keeps the app awake on Streamlit Community Cloud (free apps sleep after ~12 hours without visitors)
+# and opens the slow pages once, so their results are saved before real visitors arrive.
+# It also runs a few minutes after each data refresh, because that commit restarts the app.
+name: Keep the app awake
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"       # every 6 hours (00:41, 06:41, 12:41, 18:41 UTC)
+  workflow_run:
+    workflows: ["Refresh offline data snapshot"]
+    types: [completed]
+  workflow_dispatch:             # also runnable by hand from the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install a headless browser
+        run: |
+          pip install "playwright>=1.45"
+          python -m playwright install --with-deps chromium
+
+      - name: Give the app time to restart after a data refresh
+        if: github.event_name == 'workflow_run'
+        run: sleep 180
+
+      - name: Visit the app
+        run: python tools/keep_awake.py

@@ -315,7 +315,7 @@ _TRANSLATED_CHOICES = ("preset_pick", "home_period", "ov_win", "pf_win", "fc_win
 
 
 def language_picker():
-    """English / हिन्दी / ಕನ್ನಡ switch at the top of the sidebar (remembered in the link as ?lang=)."""
+    """English / हिन्दी switch at the top of the sidebar (remembered in the link as ?lang=)."""
     code = ui_lang()                            # reads ?lang= on first load
     st.session_state["_lang_prev"] = code       # survives page switches, which drop widget values
     if code == "en":
@@ -541,14 +541,14 @@ _BASE_CSS = """
           --ss-glass: color-mix(in srgb, var(--ss-card) 74%, transparent);
           --ss-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.14);
           --ss-shadow-hover: 0 2px 4px rgba(16,24,40,.06), 0 18px 36px -14px rgba(16,24,40,.24);
-          --ss-up: #0a9f3a; --ss-down: #e5484d; --ss-head: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Mangal', 'Tunga', sans-serif; }
+          --ss-up: #0a9f3a; --ss-down: #e5484d; --ss-head: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif; }
 
   /* ---------- Base ---------- */
   .stApp { background-color: var(--ss-bg);
            background-image: radial-gradient(1200px 500px at 100% -10%, color-mix(in srgb, var(--ss-primary2) 9%, transparent), transparent 60%),
                              radial-gradient(900px 420px at -10% 0%, color-mix(in srgb, var(--ss-chip) 70%, transparent), transparent 60%);
            }
-  html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label { font-family: 'Inter', 'Segoe UI', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Mangal', 'Tunga', sans-serif; }
+  html, body, .stApp, [data-testid="stMarkdownContainer"], .stMarkdown, p, li, label { font-family: 'Inter', 'Segoe UI', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif; }
   h1, h2, h3, h4, h5 { font-family: var(--ss-head) !important; }
   h1, h2, h3 { color: var(--ss-primary) !important; letter-spacing: -0.025em; }
   h1 { font-weight: 800 !important; }
@@ -772,6 +772,13 @@ _BASE_CSS = """
                    font-weight: 600; white-space: nowrap; color: var(--ss-muted); border: 1px dashed color-mix(in srgb, var(--ss-border) 100%, transparent); }
   div[class*="st-key-guide_"] [data-testid="stPageLink"] a { width: 100%; min-height: 40px; box-sizing: border-box; }
   div[class*="st-key-guide_"] [data-testid="stPageLink"] p { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+  .st-key-startnext { margin-top: 1.6rem; padding: 16px 20px; border-radius: 16px; flex-wrap: wrap;
+    background: color-mix(in srgb, var(--ss-primary) 8%, transparent); border: 1px solid color-mix(in srgb, var(--ss-primary) 28%, transparent); }
+  .st-key-startnext > div:first-child { flex: 1 1 260px; }
+  .ss-next { display: flex; flex-direction: column; gap: 2px; }
+  .ss-next span { font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ss-primary); }
+  .ss-next b { font-family: var(--ss-head); font-size: 1.05rem; color: var(--ss-text); }
+  .st-key-startnext [data-testid="stPageLink"] a { border: 1px solid color-mix(in srgb, var(--ss-primary) 40%, transparent); border-radius: 999px; padding: 4px 14px; }
   /* not enough room for four cards in a row (window under ~1250px, or sidebar open on a small laptop): 2 x 2 grid */
   @media (min-width: 769px) and (max-width: 1250px) {
     [data-testid="stHorizontalBlock"]:has([class*="st-key-guide_"]) { flex-wrap: wrap !important; row-gap: 1rem; }
@@ -914,7 +921,7 @@ _BASE_CSS = """
 # Inspired by premium dark SaaS pages: bold Inter headings, frosted-glass cards, mint pill buttons,
 # and a glowing planet with gold "radar pings" behind the Home hero. Pure CSS: no 3D library, no extra downloads.
 _SPACE_CSS = """
-  :root { --ss-head: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Nirmala UI', 'Mangal', 'Tunga', sans-serif;
+  :root { --ss-head: 'Inter', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
           --sp-mint: #5DF0A8; --sp-mint2: #2FD38A; --sp-ink: #032018; --sp-gold: #FFD27A; --sp-glow: #3A6CFF; }
   h1, h2, h3 { font-weight: 800 !important; letter-spacing: -.03em !important; }
   /* buttons: mint gradient pill for the main action, frosted outline for the rest */
@@ -1436,7 +1443,36 @@ def fmt_table(df: pd.DataFrame, digits: int = 2):
     return df.rename(index=lambda t: name(t)).style.format(precision=digits, na_rep="–")
 
 
+_START_PATH = [("company", "What If I Had Invested", "what-if"),
+               ("what-if", "Compare Two Stocks", "compare"),
+               ("compare", None, None)]
+
+
+def start_next():
+    """On the three "Start here" pages: a card pointing to the next step."""
+    here = st.session_state.get("_current_page")
+    pages = st.session_state.get("_pages", {})
+    for i, (path, nxt_title, nxt) in enumerate(_START_PATH):
+        if path != here:
+            continue
+        with st.container(key="startnext", horizontal=True, vertical_alignment="center", gap="medium"):
+            if nxt:
+                st.markdown(f"<div class='ss-next'><span>{_tf('Start here · step {a} of {b}', a=i + 1, b=len(_START_PATH))}</span>"
+                            f"<b>{_tf('Next: {page}', page=_t(nxt_title))}</b></div>", unsafe_allow_html=True)
+                if nxt in pages:
+                    st.page_link(pages[nxt], label=_t("Next step"), icon=":material/arrow_forward:")
+            else:
+                st.markdown(f"<div class='ss-next'><span>{_t('Start here · done')}</span>"
+                            f"<b>{_t('Nice work! Go deeper with Risk & Returns or the Portfolio Builder.')}</b></div>",
+                            unsafe_allow_html=True)
+                for p_ in ("risk", "portfolio"):
+                    if p_ in pages:
+                        st.page_link(pages[p_], label=_t({"risk": "Risk & Returns", "portfolio": "Portfolio Builder"}[p_]),
+                                     icon=":material/arrow_forward:")
+
+
 def footer():
+    start_next()
     st.divider()
     team = ", ".join(nm for _, nm, _ in GROUP_MEMBERS)
     st.caption(_tf("{app} — built by {team} ({group}, {school}). For educational purposes only — not investment advice.",
