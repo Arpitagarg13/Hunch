@@ -1058,144 +1058,43 @@ _SPACE_DARK_CSS = """
 """
 
 
-# Animated market background: one canvas behind every page (price lines drawing themselves, drifting candles,
-# floating ticker tags, a moving chart grid). Desktop: the lines follow the mouse a little and a chart crosshair
-# reads them. Colours come from the theme's CSS variables, so it follows theme and dark-mode changes.
-# Purely decorative: random walks, not real prices. Pauses in hidden tabs; still picture with reduced motion.
+# Animated background: three large, soft glows in the theme's colours drifting very slowly behind every page.
+# Pure CSS (transform-only animation, nothing is redrawn), so it costs almost nothing; still with reduced motion.
+# This script only places the layer behind the app once; the look lives in _AURORA_CSS.
 _BG_JS = """
 <script>
 (function () {
   var APP = '[data-testid="stApp"]', w = window;
   if (!document.querySelector(APP)) { try { if (window.parent.document.querySelector(APP)) w = window.parent; } catch (e) {} }
-  if (w.__ssBg) return;
-  w.__ssBg = true;
-  var doc = w.document, cv = doc.createElement('canvas'), ctx = cv.getContext('2d');
-  cv.className = 'ss-bg-canvas'; cv.setAttribute('aria-hidden', 'true');
-  function mount() { var app = doc.querySelector(APP); if (app && cv.parentNode !== app) app.insertBefore(cv, app.firstChild); }
+  if (w.__ssAurora) return;
+  w.__ssAurora = true;
+  var doc = w.document, el = doc.createElement('div');
+  el.className = 'ss-aurora'; el.setAttribute('aria-hidden', 'true');
+  for (var k = 0; k < 3; k++) el.appendChild(doc.createElement('i'));
+  function mount() { var app = doc.querySelector(APP); if (app && el.parentNode !== app) app.insertBefore(el, app.firstChild); }
   mount(); w.setInterval(mount, 1500);
-  var still = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fine = w.matchMedia && w.matchMedia('(pointer: fine)').matches;
-  var W = 0, H = 0, dpr = 1, STEP = 14, SPEED = 9;   // px between points, px per second
-  var C = {}, dark = false;
-  function rgb(v, fb) {
-    v = (v || '').trim(); if (!v) return fb;
-    if (v[0] === '#') { if (v.length === 4) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
-      return [parseInt(v.substr(1, 2), 16), parseInt(v.substr(3, 2), 16), parseInt(v.substr(5, 2), 16)]; }
-    var m = v.match(/[0-9.]+/g); return m ? [+m[0], +m[1], +m[2]] : fb;
-  }
-  function colours() {
-    var cs = w.getComputedStyle(doc.documentElement);
-    var bg = rgb(cs.getPropertyValue('--ss-bg'), [255, 255, 255]);
-    dark = (bg[0] * .299 + bg[1] * .587 + bg[2] * .114) < 110;
-    C.main = rgb(cs.getPropertyValue('--ss-primary2'), [47, 109, 181]);
-    C.acc = rgb(cs.getPropertyValue('--sp-mint'), null) || rgb(cs.getPropertyValue('--ss-primary'), C.main);
-    C.alt = rgb(cs.getPropertyValue('--sp-glow'), null) || C.main;
-    C.up = rgb(cs.getPropertyValue('--ss-up'), [10, 159, 58]);
-    C.down = rgb(cs.getPropertyValue('--ss-down'), [229, 72, 77]);
-    C.text = rgb(cs.getPropertyValue('--ss-text'), [30, 40, 50]);
-    C.k = dark ? 1 : .55;                                // everything softer on light backgrounds
-  }
-  function col(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a * C.k).toFixed(3) + ')'; }
-  function walk(n, v, vol) { var a = []; for (var i = 0; i < n; i++) { v += (Math.random() - .5) * vol - v * .04; a.push(v); } return a; }
-  var lines = [], candles = [], tags = [], off = 0, t0 = 0, gridX = 0;
-  var NAMES = ['NIFTY 50', 'SENSEX', 'HDFCBANK', 'ICICIBANK', 'TCS', 'INFY', 'RELIANCE', 'SBIN', 'AXISBANK', 'KOTAKBANK', 'ITC', 'LT', 'BANK NIFTY', 'WIPRO'];
-  function newTag(y) { var ch = (Math.random() - .42) * 3.2;
-    return { x: Math.random() * W, y: y == null ? H + 20 : y, v: 6 + Math.random() * 10, ch: ch,
-             txt: NAMES[(Math.random() * NAMES.length) | 0] + (ch >= 0 ? '  \\u25B2 ' : '  \\u25BC ') + Math.abs(ch).toFixed(2) + '%' }; }
-  function newCandle(prev) { var o = prev ? prev.c : 0, c = o + (Math.random() - .5) * 1.6 - o * .05;
-    return { o: o, c: c, h: Math.max(o, c) + Math.random() * .7, l: Math.min(o, c) - Math.random() * .7 }; }
-  function size() {
-    dpr = 1; W = w.innerWidth; H = w.innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.ceil(W / STEP) + 3;
-    lines = [0, 1, 2].map(function (i) { return { pts: walk(n, 0, 1.2 + i * .25), base: .30 + i * .2, amp: .07 + i * .015, seed: i }; });
-    candles = []; for (var i = 0; i < Math.ceil(W / 16) + 3; i++) candles.push(newCandle(candles[i - 1]));
-    tags = []; for (var j = 0; j < Math.max(6, Math.round(W / 160)); j++) tags.push(newTag(Math.random() * H));
-  }
-  var mx = -1, my = -1, px = 0, py = 0;
-  if (fine) {
-    doc.addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; }, { passive: true });
-    doc.addEventListener('mouseleave', function () { mx = -1; }, { passive: true });
-  }
-  function yOf(L, i, s) { var v = L.pts[i]; return H * L.base + v * H * L.amp / 4 + s; }
-  function draw(dt) {
-    ctx.clearRect(0, 0, W, H);
-    var tx = mx < 0 ? 0 : (mx / W - .5), ty = my < 0 ? 0 : (my / H - .5);
-    px += (tx - px) * .06; py += (ty - py) * .06;
-    // moving grid
-    gridX = (gridX + SPEED * dt) % 64;
-    ctx.lineWidth = 1; ctx.strokeStyle = col(C.text, dark ? .045 : .06); ctx.beginPath();
-    for (var gx = -gridX; gx < W; gx += 64) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
-    for (var gy = 32; gy < H; gy += 64) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
-    ctx.stroke();
-    // mouse spotlight
-    if (mx >= 0) { var g = ctx.createRadialGradient(mx, my, 0, mx, my, 320);
-      g.addColorStop(0, col(C.main, .10)); g.addColorStop(1, col(C.main, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-    // price lines
-    off += SPEED * dt;
-    while (off >= STEP) { off -= STEP; lines.forEach(function (L) { var a = L.pts, v = a[a.length - 1];
-      a.shift(); a.push(v + (Math.random() - .5) * (1.2 + L.seed * .25) - v * .04); }); }
-    var colsL = [C.alt, C.acc, C.up];
-    var cross = [];
-    lines.forEach(function (L, k) {
-      var shift = py * 26 * (k + 1), dx = px * 18 * (k + 1), c = colsL[k];
-      ctx.beginPath();
-      for (var i = 0; i < L.pts.length; i++) { var x = i * STEP - off + dx, y = yOf(L, i, shift); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-      ctx.strokeStyle = col(c, dark ? .42 : .38); ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.lineTo(W + 40, H); ctx.lineTo(-40, H); ctx.closePath();
-      var f = ctx.createLinearGradient(0, H * (L.base - L.amp), 0, H);
-      f.addColorStop(0, col(c, dark ? .09 : .07)); f.addColorStop(1, col(c, 0)); ctx.fillStyle = f; ctx.fill();
-      // live dot at the newest point
-      var li = Math.min(L.pts.length - 1, Math.floor((W * .86 - dx + off) / STEP)), lx = li * STEP - off + dx, ly = yOf(L, li, shift);
-      var pulse = (t0 * .6 + k * .33) % 1;
-      ctx.fillStyle = col(c, .85); ctx.beginPath(); ctx.arc(lx, ly, 2.6, 0, 6.29); ctx.fill();
-      ctx.strokeStyle = col(c, .5 * (1 - pulse)); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(lx, ly, 3 + pulse * 14, 0, 6.29); ctx.stroke();
-      if (mx >= 0) { var ci = Math.round((mx - dx + off) / STEP); if (ci >= 0 && ci < L.pts.length) cross.push([mx, yOf(L, ci, shift), c, L.pts[ci]]); }
-    });
-    // crosshair that reads the lines under the mouse
-    if (mx >= 0) {
-      ctx.setLineDash([4, 5]); ctx.strokeStyle = col(C.text, .16); ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, H); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = '600 11px Inter, sans-serif';
-      cross.forEach(function (p) { ctx.fillStyle = col(p[2], .9); ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, 6.29); ctx.fill();
-        var lab = (p[3] >= 0 ? '+' : '') + (p[3] * 1.1).toFixed(2) + '%'; ctx.fillStyle = col(p[2], .75); ctx.fillText(lab, p[0] + 8, p[1] - 6); });
-    }
-    // candles along the bottom
-    var cw = 16, baseY = H * .9, sc = H * .022;
-    var coff = (t0 * SPEED) % cw;
-    if (t0 * SPEED / cw > candles.__n + 1 || candles.__n == null) { candles.__n = Math.floor(t0 * SPEED / cw); candles.shift(); candles.push(newCandle(candles[candles.length - 1])); }
-    for (var q = 0; q < candles.length; q++) { var cd = candles[q], x0 = q * cw - coff, cc = cd.c >= cd.o ? C.up : C.down;
-      ctx.strokeStyle = col(cc, dark ? .26 : .22); ctx.fillStyle = col(cc, dark ? .20 : .16); ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x0 + 4, baseY - cd.h * sc); ctx.lineTo(x0 + 4, baseY - cd.l * sc); ctx.stroke();
-      var top = baseY - Math.max(cd.o, cd.c) * sc, hgt = Math.max(1.5, Math.abs(cd.c - cd.o) * sc); ctx.fillRect(x0 + 1, top, 6, hgt); }
-    // floating ticker tags
-    ctx.font = '600 11px Inter, sans-serif';
-    tags.forEach(function (tg, i) { tg.y -= tg.v * dt; if (tg.y < -20) tags[i] = tg = newTag();
-      var a = Math.min(1, (H - tg.y) / 160, (tg.y + 20) / 160) * (dark ? .32 : .30);
-      ctx.fillStyle = col(tg.ch >= 0 ? C.up : C.down, a); ctx.fillText(tg.txt, tg.x, tg.y); });
-  }
-  // Scrolling always wins: stop drawing while the page moves or a finger is down, resume shortly after.
-  var busyUntil = 0, touching = false;
-  function busy() { busyUntil = w.performance.now() + 400; }
-  ['scroll', 'wheel', 'touchmove'].forEach(function (ev) { doc.addEventListener(ev, busy, { passive: true, capture: true }); });
-  doc.addEventListener('touchstart', function () { touching = true; busy(); }, { passive: true, capture: true });
-  doc.addEventListener('touchend', function () { touching = false; busy(); }, { passive: true, capture: true });
-  var FPS = fine ? 24 : 12;                            // phones and tablets: a calmer, cheaper backdrop
-  var shown = true; w.setInterval(function () { shown = w.getComputedStyle(cv).display !== 'none'; }, 1000);
-  var last = 0, acc = 0;
-  function frame(ts) {
-    w.requestAnimationFrame(frame);
-    if (doc.hidden || touching || !shown || ts < busyUntil) { last = ts; acc = 0; return; }
-    var dt = Math.min(.1, (ts - (last || ts)) / 1000); last = ts; acc += dt;
-    if (acc < 1 / FPS) return;
-    t0 += acc; draw(acc); acc = 0;
-  }
-  colours(); size(); w.setInterval(colours, 300);
-  w.addEventListener('resize', function () { size(); if (still) draw(0); });
-  if (still) { draw(0); w.setInterval(function () { draw(0); }, 1000); } else w.requestAnimationFrame(frame);
 })();
 </script>
+"""
+
+
+def _aurora_css(on: bool, dark: bool) -> str:
+    """Soft drifting glows. Stronger in dark mode so they show on a dark background."""
+    k = 1.6 if dark else 1.0
+    return f"""
+  .ss-aurora {{ position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; display: {"block" if on else "none"}; }}
+  .ss-aurora i {{ position: absolute; border-radius: 50%; will-change: transform;
+                 background: radial-gradient(closest-side, var(--ss-glow) 0%, transparent 100%); }}
+  .ss-aurora i:nth-child(1) {{ --ss-glow: color-mix(in srgb, var(--ss-primary2) {round(20 * k)}%, transparent);
+      width: 70vmax; height: 70vmax; top: -30vmax; left: -20vmax; animation: ss-drift-a 46s ease-in-out infinite alternate; }}
+  .ss-aurora i:nth-child(2) {{ --ss-glow: color-mix(in srgb, var(--ss-up) {round(13 * k)}%, transparent);
+      width: 60vmax; height: 60vmax; bottom: -28vmax; right: -18vmax; animation: ss-drift-b 58s ease-in-out infinite alternate; }}
+  .ss-aurora i:nth-child(3) {{ --ss-glow: color-mix(in srgb, var(--ss-primary) {round(11 * k)}%, transparent);
+      width: 46vmax; height: 46vmax; top: 32%; left: 38%; animation: ss-drift-c 70s ease-in-out infinite alternate; }}
+  @keyframes ss-drift-a {{ to {{ transform: translate(22vw, 14vh) scale(1.12); }} }}
+  @keyframes ss-drift-b {{ to {{ transform: translate(-18vw, -16vh) scale(1.08); }} }}
+  @keyframes ss-drift-c {{ to {{ transform: translate(-14vw, 10vh) scale(.9); }} }}
+  @media (prefers-reduced-motion: reduce) {{ .ss-aurora i {{ animation: none; }} }}
 """
 
 
@@ -1218,8 +1117,7 @@ def inject_css():
                --ss-chip: {t['chip']}; --ss-hero1: {t['hero1']}; }}
       {_BASE_CSS}
       .st-key-mode_watch {{ display: none !important; }}
-      .ss-bg-canvas {{ position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none;
-                      display: {"block" if st.session_state.get("anim_bg", True) else "none"}; }}
+      {_aurora_css(st.session_state.get("anim_bg", True), is_dark())}
       [data-testid="stAppViewContainer"] {{ z-index: 1; background: transparent; }}
       {_SPACE_CSS if is_space() else ""}
       {_SPACE_DARK_CSS if is_space() and is_dark() else ""}
